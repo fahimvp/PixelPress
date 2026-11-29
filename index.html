@@ -1272,22 +1272,27 @@
       c0.getContext("2d").drawImage(src, 0, 0, c0.width, c0.height);
       const inBlob = await canvasToBlob(c0, "image/png");
       let out = null, basic = false, aiErr = null;
+      const A = { model: "isnet_quint8", proxyToWorker: false, output: { format: "image/png" } };
+      const B = { output: { format: "image/png" } };
       const ai = [
-        ["https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm", { model: "isnet_quint8", proxyToWorker: false, output: { format: "image/png" } }],
-        ["https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm", {}]
+        ["https://esm.sh/@imgly/background-removal@1.5.5?bundle", A],
+        ["https://esm.sh/@imgly/background-removal@1.5.5?bundle", B],
+        ["https://esm.sh/@imgly/background-removal@1.4.5?bundle", {}],
+        ["https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm", A]
       ];
+      const errs = [];
       for (const [url, cfg] of ai) {
         try {
           st.textContent = "Removing background… (first time downloads the AI model, ~40 MB)";
           const mod = await import(url);
           out = await (mod.removeBackground || mod.default.removeBackground)(inBlob, cfg);
           break;
-        } catch (e) { aiErr = e; console.warn("AI removal failed", url, e); }
+        } catch (e) { errs.push(url.split("/")[2] + ": " + ((e && (e.message || e.name)) || e)); console.warn("AI removal failed", url, e); }
       }
       if (!out) {
         st.textContent = "Removing background…";
         try { out = await localCutout(c0); basic = true; }
-        catch (e2) { throw new Error("AI model failed (" + ((aiErr && (aiErr.message || aiErr.name)) || aiErr) + "). " + e2.message); }
+        catch (e2) { throw new Error("AI model failed (" + errs.join(" | ").slice(0, 300) + "). " + e2.message); }
       }
       wbgCut = await loadImageFromFile(new File([out], "cutout.png", { type: "image/png" }));
       drawWbg();
