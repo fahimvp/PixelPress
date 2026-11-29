@@ -1154,9 +1154,10 @@
     }
   }
 
-  // 1a. WHITE BACKGROUND (AI background removal runs in the browser)
+  // 1a. WHITE BACKGROUND (High-Precision RMBG-1.4 AI Model)
   setupDropzone("wbg", true, () => runWbg());
-  let wbgCut = null, wbgColor = "#ffffff", wbgRemove = null;
+  let wbgCut = null, wbgColor = "#ffffff", rmbgModel = null, rmbgProcessor = null;
+
   (function () {
     const box = document.getElementById("wbg-swatches");
     ["#ffffff","#c9d8f4","#f0cfcf","#f3cfa3","#dbe8d6","#fbe6a2","#0000ff","#a7bff0","#b7d7a8","#f9d976","#cfe0f1","#e8341c","#000000","#9aa0a6"].forEach((c, i) => {
@@ -1172,140 +1173,105 @@
     ci.oninput = () => wbgPick(ci.value);
     box.appendChild(ci);
   })();
+
   function wbgPick(c) {
     wbgColor = c;
     document.querySelectorAll("#wbg-swatches button").forEach(b => b.style.borderColor = b.dataset.c === c ? "#4a4f9e" : "#cfd3e0");
     drawWbg();
   }
+
   function drawWbg() {
     if (!wbgCut) return;
     const cv = document.getElementById("wbg-canvas");
-    cv.width = wbgCut.naturalWidth; cv.height = wbgCut.naturalHeight;
+    cv.width = wbgCut.width; cv.height = wbgCut.height;
     const ctx = cv.getContext("2d");
-    ctx.fillStyle = wbgColor; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = wbgColor;
+    ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(wbgCut, 0, 0);
     cv.style.display = "block";
-  }
-  // Built-in background removal (no downloads): flood-fills from the photo edges
-  async function localCutout(src) {
-    const sc = Math.min(1, 900 / Math.max(src.width, src.height));
-    const w = Math.max(1, Math.round(src.width * sc)), h = Math.max(1, Math.round(src.height * sc));
-    const c = document.createElement("canvas"); c.width = w; c.height = h;
-    const ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(src, 0, 0, w, h);
-    const d = ctx.getImageData(0, 0, w, h).data;
-    const edge = [];
-    for (let x = 0; x < w; x++) for (let t = 0; t < 2; t++) { edge.push(t * w + x, (h - 1 - t) * w + x); }
-    for (let y = 0; y < h; y++) for (let t = 0; t < 2; t++) { edge.push(y * w + t, y * w + (w - 1 - t)); }
-    const bk = new Map();
-    for (const i of edge) {
-      const k = (d[i*4] >> 4) * 256 + (d[i*4+1] >> 4) * 16 + (d[i*4+2] >> 4);
-      const o = bk.get(k) || { n: 0, r: 0, g: 0, b: 0 };
-      o.n++; o.r += d[i*4]; o.g += d[i*4+1]; o.b += d[i*4+2]; bk.set(k, o);
-    }
-    const pal = [...bk.values()].filter(o => o.n >= edge.length * 0.03).sort((p, q) => q.n - p.n).slice(0, 8)
-      .map(o => [o.r / o.n, o.g / o.n, o.b / o.n]);
-    if (!pal.length) throw new Error("no plain background found");
-    const T2 = 48 * 48, L2 = 18 * 18;
-    const near = i => { for (const p of pal) { const a = d[i*4]-p[0], b = d[i*4+1]-p[1], c2 = d[i*4+2]-p[2]; if (a*a + b*b + c2*c2 < T2) return true; } return false; };
-    let okEdge = 0; for (const i of edge) if (near(i)) okEdge++;
-    if (okEdge < edge.length * 0.85) throw new Error("This photo's background is not plain, so the built-in method cannot cut it out.");
-    const bg = new Uint8Array(w * h), st = [];
-    for (const i of edge) if (!bg[i] && near(i)) { bg[i] = 1; st.push(i); }
-    while (st.length) {
-      const i = st.pop(), x = i % w, y = (i / w) | 0;
-      const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
-      for (const j of nb) {
-        if (j < 0 || bg[j] || !near(j)) continue;
-        const a = d[i*4]-d[j*4], b = d[i*4+1]-d[j*4+1], c2 = d[i*4+2]-d[j*4+2];
-        if (a*a + b*b + c2*c2 < L2) { bg[j] = 1; st.push(j); }
-      }
-    }
-    // keep only the main subject(s): drop small leftover specks
-    const lab = new Int32Array(w * h), sizes = [0];
-    for (let s0 = 0; s0 < w * h; s0++) {
-      if (bg[s0] || lab[s0]) continue;
-      const id = sizes.length; let n = 0; const q = [s0]; lab[s0] = id;
-      while (q.length) {
-        const i = q.pop(); n++; const x = i % w;
-        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !bg[j] && !lab[j]) { lab[j] = id; q.push(j); }
-      }
-      sizes.push(n);
-    }
-    const big = Math.max(...sizes);
-    let al = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) al[i] = (!bg[i] && sizes[lab[i]] >= big * 0.2) ? 255 : 0;
-    for (let pass = 0; pass < 2; pass++) {
-      const nx = new Float32Array(w * h);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        let sum = 0, cnt = 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < w && yy >= 0 && yy < h) { sum += al[yy * w + xx]; cnt++; } }
-        nx[y * w + x] = sum / cnt;
-      }
-      al = nx;
-    }
-    const mc = document.createElement("canvas"); mc.width = w; mc.height = h;
-    const mctx = mc.getContext("2d"), md = mctx.createImageData(w, h);
-    for (let i = 0; i < w * h; i++) md.data[i * 4 + 3] = al[i];
-    mctx.putImageData(md, 0, 0);
-    const oc = document.createElement("canvas"); oc.width = src.width; oc.height = src.height;
-    const octx = oc.getContext("2d");
-    octx.drawImage(src, 0, 0);
-    octx.globalCompositeOperation = "destination-in";
-    octx.drawImage(mc, 0, 0, src.width, src.height);
-    return await canvasToBlob(oc, "image/png");
   }
 
   async function runWbg() {
     const f = fileStore.wbg[0];
     if (!f) { document.getElementById("in-wbg").click(); return; }
     const st = document.getElementById("wbg-status");
-    document.getElementById("wbg-orig").src = URL.createObjectURL(f);
+    const origUrl = URL.createObjectURL(f);
+    document.getElementById("wbg-orig").src = origUrl;
     document.getElementById("wbg-preview").style.display = "flex";
-    st.textContent = "Removing background… the first time it downloads the AI model, so please wait.";
+    let workUrl = null;
+
     try {
-      // shrink very large photos so phones do not run out of memory
-      const src = await loadImageFromFile(f);
-      const sc = Math.min(1, 1800 / Math.max(src.naturalWidth, src.naturalHeight));
-      const c0 = document.createElement("canvas");
-      c0.width = Math.round(src.naturalWidth * sc); c0.height = Math.round(src.naturalHeight * sc);
-      c0.getContext("2d").drawImage(src, 0, 0, c0.width, c0.height);
-      const inBlob = await canvasToBlob(c0, "image/png");
-      let out = null, basic = false, aiErr = null;
-      const A = { model: "isnet_quint8", proxyToWorker: false, output: { format: "image/png" } };
-      const B = { output: { format: "image/png" } };
-      const ai = [
-        ["https://esm.sh/@imgly/background-removal@1.5.5?bundle", A],
-        ["https://esm.sh/@imgly/background-removal@1.5.5?bundle", B],
-        ["https://esm.sh/@imgly/background-removal@1.4.5?bundle", {}],
-        ["https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm", A]
-      ];
-      const errs = [];
-      for (const [url, cfg] of ai) {
-        try {
-          st.textContent = "Removing background… (first time downloads the AI model, ~40 MB)";
-          const mod = await import(url);
-          out = await (mod.removeBackground || mod.default.removeBackground)(inBlob, cfg);
-          break;
-        } catch (e) { errs.push(url.split("/")[2] + ": " + ((e && (e.message || e.name)) || e)); console.warn("AI removal failed", url, e); }
+      // Shrink very large photos first so phones do not run out of memory
+      st.textContent = "Preparing photo...";
+      const srcImg = await loadImageFromFile(f);
+      const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const sc = Math.min(1, (mobile ? 1400 : 1800) / Math.max(srcImg.naturalWidth, srcImg.naturalHeight));
+      const w = Math.max(1, Math.round(srcImg.naturalWidth * sc)), h = Math.max(1, Math.round(srcImg.naturalHeight * sc));
+      const cutCanvas = document.createElement("canvas");
+      cutCanvas.width = w; cutCanvas.height = h;
+      const cutCtx = cutCanvas.getContext("2d", { willReadFrequently: true });
+      cutCtx.drawImage(srcImg, 0, 0, w, h);
+      workUrl = URL.createObjectURL(await canvasToBlob(cutCanvas, "image/jpeg", 0.95));
+
+      st.textContent = "Loading Studio AI Engine... (First time takes ~15 seconds)";
+
+      // Transformers.js വഴി RMBG-1.4 AI മോഡൽ ലോഡ് ചെയ്യുന്നു
+      const { AutoModel, AutoProcessor, env, RawImage } = await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+      env.allowLocalModels = false;
+
+      if (!rmbgModel || !rmbgProcessor) {
+        st.textContent = "Downloading High-Precision AI Model (Only once)...";
+        rmbgModel = await AutoModel.from_pretrained("briaai/RMBG-1.4", {
+          config: { model_type: "custom" }
+        });
+        rmbgProcessor = await AutoProcessor.from_pretrained("briaai/RMBG-1.4", {
+          config: {
+            do_normalize: true,
+            do_pad: false,
+            do_rescale: true,
+            do_resize: true,
+            image_mean: [0.5, 0.5, 0.5],
+            feature_extractor_type: "ImageFeatureExtractor",
+            image_std: [1, 1, 1],
+            resample: 2,
+            rescale_factor: 0.00392156862745098,
+            size: { width: 1024, height: 1024 }
+          }
+        });
       }
-      if (!out) {
-        st.textContent = "Removing background…";
-        try { out = await localCutout(c0); basic = true; }
-        catch (e2) { throw new Error("AI model failed (" + errs.join(" | ").slice(0, 300) + "). " + e2.message); }
+
+      st.textContent = "Removing background cleanly...";
+      const image = await RawImage.fromURL(workUrl);
+      const { pixel_values } = await rmbgProcessor(image);
+      const { output } = await rmbgModel({ input: pixel_values });
+
+      // AI നൽകുന്ന മാസ്ക് (Mask) ഫോട്ടോയുടെ വലിപ്പത്തിലേക്ക് മാറ്റുന്നു
+      const mask = await RawImage.fromTensor(output[0].mul(255).to("uint8")).resize(image.width, image.height);
+
+      // ഫോട്ടോയും AI മാസ്കും ചേർത്ത് വൃത്തിയായ കട്ട്-ഔട്ട് ഉണ്ടാക്കുന്നു
+      const imgData = cutCtx.getImageData(0, 0, w, h);
+      const n = Math.min(mask.data.length, w * h);
+      for (let i = 0; i < n; i++) {
+        imgData.data[i * 4 + 3] = mask.data[i]; // Alpha channel-ലേക്ക് AI മാസ്ക് നൽകുന്നു
       }
-      wbgCut = await loadImageFromFile(new File([out], "cutout.png", { type: "image/png" }));
+      cutCtx.putImageData(imgData, 0, 0);
+
+      wbgCut = cutCanvas;
       drawWbg();
       document.getElementById("wbg-preview").scrollIntoView({ behavior: "smooth", block: "center" });
-      st.textContent = basic ? "Done (basic mode, best with plain backgrounds). Pick a color or download." : "Done. Pick a color below the photo or download it.";
+      st.textContent = "Done! Pick a background color below or click Download JPG.";
+
     } catch (e) {
-      console.error(e);
-      st.textContent = "Could not remove the background: " + ((e && (e.message || e.name)) || e);
+      console.error("AI Error:", e);
+      st.textContent = "Error: Could not load AI model (" + ((e && (e.message || e.name)) || e) + "). Please check your internet connection and try again.";
+    } finally {
+      if (workUrl) URL.revokeObjectURL(workUrl);
     }
   }
+
   function downloadWbg() {
     if (!wbgCut) { runWbg(); return; }
-    document.getElementById("wbg-canvas").toBlob(b => saveBlob(b, "pressimg-background.jpg"), "image/jpeg", 0.95);
+    document.getElementById("wbg-canvas").toBlob(b => saveBlob(b, "pressimg-white-bg.jpg"), "image/jpeg", 0.95);
   }
 
   // 1b. INCREASE IMAGE SIZE
