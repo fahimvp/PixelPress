@@ -570,17 +570,18 @@
           <option value="413x177">Signature (3.5 × 1.5 cm)</option>
         </select>
       </div>
-      <div class="field"><label>Background color</label><input type="color" id="pass-bg" value="#ffffff" oninput="renderPassport()" onchange="renderPassport()" /></div>
-      <div class="field"><label>Background match (higher replaces more)</label><input type="range" id="pass-tol" min="10" max="80" value="35" oninput="renderPassport()" /></div>
+      <div class="field"><label>Zoom (face size)</label><input type="range" id="pass-zoom" min="70" max="140" value="100" oninput="renderPassport()" /></div>
+      <div class="field"><label>Move photo up / down</label><input type="range" id="pass-move" min="-30" max="30" value="0" oninput="renderPassport()" /></div>
       <div class="field"><label>Name on Photo</label><input type="text" id="pass-name" placeholder="Optional" oninput="renderPassport()" /></div>
       <div class="field"><label>Date on Photo</label><input type="text" id="pass-date" placeholder="Optional" oninput="renderPassport()" /></div>
       <div class="field"><label>Format</label>
         <select id="pass-fmt"><option value="image/jpeg|jpg">JPG</option><option value="image/jpeg|jpeg">JPEG</option><option value="image/png|png">PNG</option><option value="image/webp|webp">WebP</option></select>
       </div>
     </div>
-    <label class="checkbox-row"><input type="checkbox" id="pass-replace" checked onchange="renderPassport()" /> Replace the photo’s plain background with this color</label>
+    <div id="pass-status" style="font-size:.85rem;font-weight:600;color:#1e3a8a;margin:0 0 12px"></div>
+    <button type="button" class="btn btn-primary" id="pass-retry" style="display:none;margin-bottom:12px" onclick="retryPassport()">Remove Background</button>
     <label class="checkbox-row"><input type="checkbox" id="pass-sheet" onchange="renderPassport()" /> Printable 4×6 Sheet (Multiple Copies)</label>
-    <div class="btn-row"><button type="button" class="btn btn-primary" onclick="downloadCanvasSelect('passportCanvas','passport-photo','pass-fmt')">Download Passport Photo</button></div>
+    <div class="btn-row"><button type="button" class="btn btn-primary" onclick="downloadPassport()">Download Passport Photo</button></div>
     <div class="canvas-stage"><canvas id="passportCanvas" width="413" height="531"></canvas></div>
   </section>
 
@@ -1156,7 +1157,7 @@
 
   // 1a. WHITE BACKGROUND (High-Precision RMBG-1.4 AI Model)
   setupDropzone("wbg", true, () => runWbg());
-  let wbgCut = null, wbgColor = "#ffffff", rmbgModel = null, rmbgProcessor = null;
+  let wbgCut = null, wbgColor = "#ffffff", rmbgModel = null, rmbgProcessor = null, tfMod = null, tfTry = 0;
 
   (function () {
     const box = document.getElementById("wbg-swatches");
@@ -1191,81 +1192,75 @@
     cv.style.display = "block";
   }
 
-  async function runWbg() {
-    const f = fileStore.wbg[0];
-    if (!f) { document.getElementById("in-wbg").click(); return; }
-    const st = document.getElementById("wbg-status");
-    const origUrl = URL.createObjectURL(f);
-    document.getElementById("wbg-orig").src = origUrl;
-    document.getElementById("wbg-preview").style.display = "flex";
-    let workUrl = null;
-
+  // Shared by White Background and Passport Photo: returns a canvas where the background is transparent
+  async function aiCutout(f, say) {
+    say("Preparing photo...");
+    const srcImg = await loadImageFromFile(f);
+    const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const sc = Math.min(1, (mobile ? 1400 : 1800) / Math.max(srcImg.naturalWidth, srcImg.naturalHeight));
+    const w = Math.max(1, Math.round(srcImg.naturalWidth * sc)), h = Math.max(1, Math.round(srcImg.naturalHeight * sc));
+    const cutCanvas = document.createElement("canvas");
+    cutCanvas.width = w; cutCanvas.height = h;
+    const cutCtx = cutCanvas.getContext("2d", { willReadFrequently: true });
+    cutCtx.drawImage(srcImg, 0, 0, w, h);
+    const workUrl = URL.createObjectURL(await canvasToBlob(cutCanvas, "image/jpeg", 0.95));
     try {
-      // Shrink very large photos first so phones do not run out of memory
-      st.textContent = "Preparing photo...";
-      const srcImg = await loadImageFromFile(f);
-      const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      const sc = Math.min(1, (mobile ? 1400 : 1800) / Math.max(srcImg.naturalWidth, srcImg.naturalHeight));
-      const w = Math.max(1, Math.round(srcImg.naturalWidth * sc)), h = Math.max(1, Math.round(srcImg.naturalHeight * sc));
-      const cutCanvas = document.createElement("canvas");
-      cutCanvas.width = w; cutCanvas.height = h;
-      const cutCtx = cutCanvas.getContext("2d", { willReadFrequently: true });
-      cutCtx.drawImage(srcImg, 0, 0, w, h);
-      workUrl = URL.createObjectURL(await canvasToBlob(cutCanvas, "image/jpeg", 0.95));
-
-      st.textContent = "Loading Studio AI Engine... (First time takes ~15 seconds)";
-
-      // Transformers.js വഴി RMBG-1.4 AI മോഡൽ ലോഡ് ചെയ്യുന്നു
-      const { AutoModel, AutoProcessor, env, RawImage } = await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+      say("Loading Studio AI Engine... (First time takes ~15 seconds)");
+      if (!tfMod) tfMod = await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2" + (tfTry++ ? "?r=" + tfTry : ""));
+      const { AutoModel, AutoProcessor, env, RawImage } = tfMod;
       env.allowLocalModels = false;
-
       if (!rmbgModel || !rmbgProcessor) {
-        st.textContent = "Downloading High-Precision AI Model (Only once)...";
-        rmbgModel = await AutoModel.from_pretrained("briaai/RMBG-1.4", {
-          config: { model_type: "custom" }
-        });
+        say("Downloading High-Precision AI Model (Only once)...");
+        rmbgModel = await AutoModel.from_pretrained("briaai/RMBG-1.4", { config: { model_type: "custom" } });
         rmbgProcessor = await AutoProcessor.from_pretrained("briaai/RMBG-1.4", {
           config: {
-            do_normalize: true,
-            do_pad: false,
-            do_rescale: true,
-            do_resize: true,
-            image_mean: [0.5, 0.5, 0.5],
-            feature_extractor_type: "ImageFeatureExtractor",
-            image_std: [1, 1, 1],
-            resample: 2,
-            rescale_factor: 0.00392156862745098,
+            do_normalize: true, do_pad: false, do_rescale: true, do_resize: true,
+            image_mean: [0.5, 0.5, 0.5], feature_extractor_type: "ImageFeatureExtractor",
+            image_std: [1, 1, 1], resample: 2, rescale_factor: 0.00392156862745098,
             size: { width: 1024, height: 1024 }
           }
         });
       }
-
-      st.textContent = "Removing background cleanly...";
+      say("Removing background cleanly...");
       const image = await RawImage.fromURL(workUrl);
       const { pixel_values } = await rmbgProcessor(image);
       const { output } = await rmbgModel({ input: pixel_values });
-
-      // AI നൽകുന്ന മാസ്ക് (Mask) ഫോട്ടോയുടെ വലിപ്പത്തിലേക്ക് മാറ്റുന്നു
       const mask = await RawImage.fromTensor(output[0].mul(255).to("uint8")).resize(image.width, image.height);
-
-      // ഫോട്ടോയും AI മാസ്കും ചേർത്ത് വൃത്തിയായ കട്ട്-ഔട്ട് ഉണ്ടാക്കുന്നു
       const imgData = cutCtx.getImageData(0, 0, w, h);
       const n = Math.min(mask.data.length, w * h);
-      for (let i = 0; i < n; i++) {
-        imgData.data[i * 4 + 3] = mask.data[i]; // Alpha channel-ലേക്ക് AI മാസ്ക് നൽകുന്നു
-      }
+      for (let i = 0; i < n; i++) imgData.data[i * 4 + 3] = mask.data[i];
       cutCtx.putImageData(imgData, 0, 0);
+      return cutCanvas;
+    } finally { URL.revokeObjectURL(workUrl); }
+  }
 
-      wbgCut = cutCanvas;
+  // Tries the AI up to 3 times (reloading the engine each time) before giving up
+  async function aiCutoutRetry(f, say, tries = 3) {
+    let lastErr;
+    for (let k = 1; k <= tries; k++) {
+      try { return await aiCutout(f, say); }
+      catch (e) {
+        lastErr = e; console.warn("AI attempt " + k + " failed", e);
+        if (k < tries) { say("Could not load the AI. Retrying..."); await new Promise(r => setTimeout(r, 1500)); }
+      }
+    }
+    throw lastErr;
+  }
+
+  async function runWbg() {
+    const f = fileStore.wbg[0];
+    if (!f) { document.getElementById("in-wbg").click(); return; }
+    const st = document.getElementById("wbg-status");
+    document.getElementById("wbg-orig").src = URL.createObjectURL(f);
+    document.getElementById("wbg-preview").style.display = "flex";
+    try {
+      wbgCut = await aiCutoutRetry(f, t => { st.textContent = t; });
       drawWbg();
       document.getElementById("wbg-preview").scrollIntoView({ behavior: "smooth", block: "center" });
       st.textContent = "Done! Pick a background color below or click Download JPG.";
-
     } catch (e) {
       console.error("AI Error:", e);
-      st.textContent = "Error: Could not load AI model (" + ((e && (e.message || e.name)) || e) + "). Please check your internet connection and try again.";
-    } finally {
-      if (workUrl) URL.revokeObjectURL(workUrl);
+      st.textContent = "Error: Could not load AI model (" + ((e && (e.message || e.name)) || e) + "). Check your internet connection and press Remove Background to retry.";
     }
   }
 
@@ -1355,54 +1350,61 @@
   }
 
   // 3. PASSPORT
-  let passportImg = null;
-  setupDropzone("passport", true, async files => { passportImg = await loadImageFromFile(files[0]); renderPassport(); });
-  function replaceBackground(ctx, w, h, bgHex, tol) {
-    const img = ctx.getImageData(0, 0, w, h), d = img.data;
-    const R = [], G = [], B = [];
-    const take = (x, y) => { const i = (y * w + x) * 4; R.push(d[i]); G.push(d[i + 1]); B.push(d[i + 2]); };
-    const top = Math.max(2, Math.round(h * 0.06));
-    for (let y = 0; y < top; y++) for (let x = 0; x < w; x += 2) take(x, y);
-    for (let y = 0; y < Math.round(h * 0.5); y += 2) for (let x = 0; x < 3; x++) { take(x, y); take(w - 1 - x, y); }
-    const med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
-    const br = med(R), bg = med(G), bb = med(B), thr2 = Math.pow(tol * 1.7, 2);
-    const near = i => { const dr = d[i] - br, dg = d[i + 1] - bg, db = d[i + 2] - bb; return dr * dr + dg * dg + db * db <= thr2; };
-    const mask = new Uint8Array(w * h), stack = [];
-    const seed = (x, y) => { const k = y * w + x; if (!mask[k] && near(k * 4)) { mask[k] = 1; stack.push(k); } };
-    for (let x = 0; x < w; x++) seed(x, 0);
-    for (let y = 0; y < h; y++) { seed(0, y); seed(w - 1, y); }
-    while (stack.length) {
-      const k = stack.pop(), x = k % w, y = (k / w) | 0;
-      if (x > 0) seed(x - 1, y);
-      if (x < w - 1) seed(x + 1, y);
-      if (y > 0) seed(x, y - 1);
-      if (y < h - 1) seed(x, y + 1);
+  let passportImg = null, passportCut = null, passportBox = null, passportTok = 0;
+  // Finds the person in the cut-out so the photo can be framed on head and shoulders
+  function personBox(cv) {
+    const w = cv.width, h = cv.height;
+    const d = cv.getContext("2d").getImageData(0, 0, w, h).data;
+    const cnt = new Uint32Array(h);
+    for (let y = 0; y < h; y++) { let c = 0; for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (d[i] > 128) c++; cnt[y] = c; }
+    const minC = Math.max(3, w * 0.012);
+    let top = 0; while (top < h && cnt[top] < minC) top++;
+    let bottom = h - 1; while (bottom > top && cnt[bottom] < minC) bottom--;
+    const H = bottom - top + 1;
+    let sx = 0, sc = 0;
+    for (let y = top; y < Math.min(h, top + Math.max(3, Math.round(H * 0.03))); y++)
+      for (let x = 0, i = y * w * 4 + 3; x < w; x++, i += 4) if (d[i] > 128) { sx += x; sc++; }
+    const cx = sc ? sx / sc : w / 2;
+    let headH;
+    if (bottom < h - Math.max(4, h * 0.01)) headH = H / 8;            // whole body is visible
+    else {                                                            // photo is cut off: judge by body width
+      const rows = [];
+      for (let y = Math.max(top, bottom - Math.round(H * 0.1)); y <= bottom; y++) rows.push(cnt[y]);
+      rows.sort((a, b) => a - b);
+      headH = Math.min(0.4 * H, Math.max(H / 9, 0.5 * rows[rows.length >> 1]));
     }
-    let m = Float32Array.from(mask);
-    for (let pass = 0; pass < 2; pass++) {
-      const n = new Float32Array(w * h);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        let s = 0, c = 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const xx = x + dx, yy = y + dy;
-          if (xx >= 0 && xx < w && yy >= 0 && yy < h) { s += m[yy * w + xx]; c++; }
-        }
-        n[y * w + x] = s / c;
-      }
-      m = n;
+    return { top, H, cx, headH };
+  }
+  setupDropzone("passport", true, async files => {
+    passportImg = await loadImageFromFile(files[0]);
+    document.getElementById("pass-zoom").value = 100; document.getElementById("pass-move").value = 0;
+    runPassport(files[0]);
+  });
+  async function runPassport(f) {
+    const tok = ++passportTok, st = document.getElementById("pass-status"), rb = document.getElementById("pass-retry");
+    rb.style.display = "none"; passportCut = null; passportBox = null; renderPassport();
+    try {
+      const cut = await aiCutoutRetry(f, t => { if (tok === passportTok) st.textContent = t; });
+      if (tok !== passportTok) return;
+      passportCut = cut; passportBox = personBox(cut);
+      st.textContent = "Done. Background is white and the photo is framed on head and shoulders. Use Zoom or Move if needed.";
+    } catch (e) {
+      if (tok !== passportTok) return;
+      console.error(e);
+      st.textContent = "Could not load the AI (" + ((e && (e.message || e.name)) || e) + "). Check your internet connection and press Remove Background.";
+      rb.style.display = "inline-flex";
     }
-    const hex = bgHex.replace("#", ""), tr = parseInt(hex.slice(0, 2), 16), tg = parseInt(hex.slice(2, 4), 16), tb = parseInt(hex.slice(4, 6), 16);
-    for (let k = 0; k < w * h; k++) {
-      const a = m[k]; if (a <= 0) continue;
-      const i = k * 4;
-      d[i] = d[i] * (1 - a) + tr * a; d[i + 1] = d[i + 1] * (1 - a) + tg * a; d[i + 2] = d[i + 2] * (1 - a) + tb * a;
-    }
-    ctx.putImageData(img, 0, 0);
+    renderPassport();
+  }
+  function retryPassport() { if (fileStore.passport[0]) runPassport(fileStore.passport[0]); }
+  function downloadPassport() {
+    if (!passportCut) { alert("Please wait until the background is removed, or press Remove Background."); return; }
+    downloadCanvasSelect("passportCanvas", "passport-photo", "pass-fmt");
   }
   function renderPassport() {
     if (!passportImg) return;
     const [pw, ph] = document.getElementById("pass-preset").value.split("x").map(Number);
-    const bg = document.getElementById("pass-bg").value;
+    const bg = "#ffffff";
     const nameTxt = document.getElementById("pass-name").value.trim();
     const dateTxt = document.getElementById("pass-date").value.trim();
     const makeSheet = document.getElementById("pass-sheet").checked;
@@ -1414,12 +1416,19 @@
     const stripH = hasStrip ? Math.round(ph * 0.16) : 0;
     const drawH = ph - stripH;
 
-    const imgR = passportImg.naturalWidth / passportImg.naturalHeight, boxR = pw / drawH;
-    let sx = 0, sy = 0, sw = passportImg.naturalWidth, sh = passportImg.naturalHeight;
-    if (imgR > boxR) { sw = sh * boxR; sx = (passportImg.naturalWidth - sw) / 2; }
-    else { sh = sw / boxR; sy = (passportImg.naturalHeight - sh) / 2; }
-    sctx.drawImage(passportImg, sx, sy, sw, sh, 0, 0, pw, drawH);
-    if (document.getElementById("pass-replace").checked) replaceBackground(sctx, pw, drawH, bg, +document.getElementById("pass-tol").value);
+    if (passportCut && passportBox) {
+      const iw = passportCut.width, ih = passportCut.height, boxR = pw / drawH;
+      const z = (+document.getElementById("pass-zoom").value || 100) / 100;
+      const mv = (+document.getElementById("pass-move").value || 0) / 100;
+      const sh = passportBox.headH / 0.68 / z, sw = sh * boxR;     // head fills about 68% of the frame
+      const sx = passportBox.cx - sw / 2;
+      let sy = passportBox.top - 0.10 * sh;
+      if (sy + sh > ih) sy = Math.max(ih - sh, passportBox.top - 0.04 * sh);
+      sy += mv * sh;
+      const kx = pw / sw, ky = drawH / sh;
+      const x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(iw, sx + sw), y1 = Math.min(ih, sy + sh);
+      if (x1 > x0 && y1 > y0) sctx.drawImage(passportCut, x0, y0, x1 - x0, y1 - y0, (x0 - sx) * kx, (y0 - sy) * ky, (x1 - x0) * kx, (y1 - y0) * ky);
+    }
 
     if (hasStrip) {
       sctx.fillStyle = "#fff"; sctx.fillRect(0, drawH, pw, stripH);
