@@ -529,7 +529,7 @@
     <div class="results-grid" id="rsz-results"></div>
   </section>
 
-  <!-- 3. PASSPORT -->
+  <!-- 3. WHITE BACKGROUND & PASSPORT -->
   <section class="panel" id="panel-wbg">
     <div class="dropzone" id="dz-wbg">
       <input class="dz-input" type="file" id="in-wbg" accept="image/*" />
@@ -1154,9 +1154,10 @@
     }
   }
 
-  // 1a. WHITE BACKGROUND (AI background removal runs in the browser)
+  // 1a. WHITE BACKGROUND (High-Precision RMBG-1.4 AI Model)
   setupDropzone("wbg", true, () => runWbg());
-  let wbgCut = null, wbgColor = "#ffffff", wbgRemove = null;
+  let wbgCut = null, wbgColor = "#ffffff", rmbgModel = null, rmbgProcessor = null;
+
   (function () {
     const box = document.getElementById("wbg-swatches");
     ["#ffffff","#c9d8f4","#f0cfcf","#f3cfa3","#dbe8d6","#fbe6a2","#0000ff","#a7bff0","#b7d7a8","#f9d976","#cfe0f1","#e8341c","#000000","#9aa0a6"].forEach((c, i) => {
@@ -1172,140 +1173,97 @@
     ci.oninput = () => wbgPick(ci.value);
     box.appendChild(ci);
   })();
+
   function wbgPick(c) {
     wbgColor = c;
     document.querySelectorAll("#wbg-swatches button").forEach(b => b.style.borderColor = b.dataset.c === c ? "#4a4f9e" : "#cfd3e0");
     drawWbg();
   }
+
   function drawWbg() {
     if (!wbgCut) return;
     const cv = document.getElementById("wbg-canvas");
-    cv.width = wbgCut.naturalWidth; cv.height = wbgCut.naturalHeight;
+    cv.width = wbgCut.width; cv.height = wbgCut.height;
     const ctx = cv.getContext("2d");
-    ctx.fillStyle = wbgColor; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = wbgColor;
+    ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(wbgCut, 0, 0);
     cv.style.display = "block";
-  }
-  // Built-in background removal (no downloads): flood-fills from the photo edges
-  async function localCutout(src) {
-    const sc = Math.min(1, 900 / Math.max(src.width, src.height));
-    const w = Math.max(1, Math.round(src.width * sc)), h = Math.max(1, Math.round(src.height * sc));
-    const c = document.createElement("canvas"); c.width = w; c.height = h;
-    const ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(src, 0, 0, w, h);
-    const d = ctx.getImageData(0, 0, w, h).data;
-    const edge = [];
-    for (let x = 0; x < w; x++) for (let t = 0; t < 2; t++) { edge.push(t * w + x, (h - 1 - t) * w + x); }
-    for (let y = 0; y < h; y++) for (let t = 0; t < 2; t++) { edge.push(y * w + t, y * w + (w - 1 - t)); }
-    const bk = new Map();
-    for (const i of edge) {
-      const k = (d[i*4] >> 4) * 256 + (d[i*4+1] >> 4) * 16 + (d[i*4+2] >> 4);
-      const o = bk.get(k) || { n: 0, r: 0, g: 0, b: 0 };
-      o.n++; o.r += d[i*4]; o.g += d[i*4+1]; o.b += d[i*4+2]; bk.set(k, o);
-    }
-    const pal = [...bk.values()].filter(o => o.n >= edge.length * 0.03).sort((p, q) => q.n - p.n).slice(0, 8)
-      .map(o => [o.r / o.n, o.g / o.n, o.b / o.n]);
-    if (!pal.length) throw new Error("no plain background found");
-    const T2 = 48 * 48, L2 = 18 * 18;
-    const near = i => { for (const p of pal) { const a = d[i*4]-p[0], b = d[i*4+1]-p[1], c2 = d[i*4+2]-p[2]; if (a*a + b*b + c2*c2 < T2) return true; } return false; };
-    let okEdge = 0; for (const i of edge) if (near(i)) okEdge++;
-    if (okEdge < edge.length * 0.85) throw new Error("This photo's background is not plain, so the built-in method cannot cut it out.");
-    const bg = new Uint8Array(w * h), st = [];
-    for (const i of edge) if (!bg[i] && near(i)) { bg[i] = 1; st.push(i); }
-    while (st.length) {
-      const i = st.pop(), x = i % w, y = (i / w) | 0;
-      const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
-      for (const j of nb) {
-        if (j < 0 || bg[j] || !near(j)) continue;
-        const a = d[i*4]-d[j*4], b = d[i*4+1]-d[j*4+1], c2 = d[i*4+2]-d[j*4+2];
-        if (a*a + b*b + c2*c2 < L2) { bg[j] = 1; st.push(j); }
-      }
-    }
-    // keep only the main subject(s): drop small leftover specks
-    const lab = new Int32Array(w * h), sizes = [0];
-    for (let s0 = 0; s0 < w * h; s0++) {
-      if (bg[s0] || lab[s0]) continue;
-      const id = sizes.length; let n = 0; const q = [s0]; lab[s0] = id;
-      while (q.length) {
-        const i = q.pop(); n++; const x = i % w;
-        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !bg[j] && !lab[j]) { lab[j] = id; q.push(j); }
-      }
-      sizes.push(n);
-    }
-    const big = Math.max(...sizes);
-    let al = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) al[i] = (!bg[i] && sizes[lab[i]] >= big * 0.2) ? 255 : 0;
-    for (let pass = 0; pass < 2; pass++) {
-      const nx = new Float32Array(w * h);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        let sum = 0, cnt = 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < w && yy >= 0 && yy < h) { sum += al[yy * w + xx]; cnt++; } }
-        nx[y * w + x] = sum / cnt;
-      }
-      al = nx;
-    }
-    const mc = document.createElement("canvas"); mc.width = w; mc.height = h;
-    const mctx = mc.getContext("2d"), md = mctx.createImageData(w, h);
-    for (let i = 0; i < w * h; i++) md.data[i * 4 + 3] = al[i];
-    mctx.putImageData(md, 0, 0);
-    const oc = document.createElement("canvas"); oc.width = src.width; oc.height = src.height;
-    const octx = oc.getContext("2d");
-    octx.drawImage(src, 0, 0);
-    octx.globalCompositeOperation = "destination-in";
-    octx.drawImage(mc, 0, 0, src.width, src.height);
-    return await canvasToBlob(oc, "image/png");
   }
 
   async function runWbg() {
     const f = fileStore.wbg[0];
     if (!f) { document.getElementById("in-wbg").click(); return; }
     const st = document.getElementById("wbg-status");
-    document.getElementById("wbg-orig").src = URL.createObjectURL(f);
+    const origUrl = URL.createObjectURL(f);
+    document.getElementById("wbg-orig").src = origUrl;
     document.getElementById("wbg-preview").style.display = "flex";
-    st.textContent = "Removing background… the first time it downloads the AI model, so please wait.";
+    
     try {
-      // shrink very large photos so phones do not run out of memory
-      const src = await loadImageFromFile(f);
-      const sc = Math.min(1, 1800 / Math.max(src.naturalWidth, src.naturalHeight));
-      const c0 = document.createElement("canvas");
-      c0.width = Math.round(src.naturalWidth * sc); c0.height = Math.round(src.naturalHeight * sc);
-      c0.getContext("2d").drawImage(src, 0, 0, c0.width, c0.height);
-      const inBlob = await canvasToBlob(c0, "image/png");
-      let out = null, basic = false, aiErr = null;
-      const A = { model: "isnet_quint8", proxyToWorker: false, output: { format: "image/png" } };
-      const B = { output: { format: "image/png" } };
-      const ai = [
-        ["https://esm.sh/@imgly/background-removal@1.5.5?bundle", A],
-        ["https://esm.sh/@imgly/background-removal@1.5.5?bundle", B],
-        ["https://esm.sh/@imgly/background-removal@1.4.5?bundle", {}],
-        ["https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm", A]
-      ];
-      const errs = [];
-      for (const [url, cfg] of ai) {
-        try {
-          st.textContent = "Removing background… (first time downloads the AI model, ~40 MB)";
-          const mod = await import(url);
-          out = await (mod.removeBackground || mod.default.removeBackground)(inBlob, cfg);
-          break;
-        } catch (e) { errs.push(url.split("/")[2] + ": " + ((e && (e.message || e.name)) || e)); console.warn("AI removal failed", url, e); }
+      st.textContent = "Loading Studio AI Engine... (First time takes ~15 seconds)";
+      
+      // Load RMBG-1.4 AI Model via Transformers.js
+      const { AutoModel, AutoProcessor, env, RawImage } = await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+      env.allowLocalModels = false;
+
+      if (!rmbgModel || !rmbgProcessor) {
+        st.textContent = "Downloading High-Precision AI Model (Only once)...";
+        rmbgModel = await AutoModel.from_pretrained("briaai/RMBG-1.4", {
+          config: { model_type: "custom" }
+        });
+        rmbgProcessor = await AutoProcessor.from_pretrained("briaai/RMBG-1.4", {
+          config: {
+            do_normalize: true,
+            do_pad: false,
+            do_rescale: true,
+            do_resize: true,
+            image_mean: [0.5, 0.5, 0.5],
+            feature_extractor_type: "ImageFeatureExtractor",
+            image_std: [1, 1, 1],
+            resample: 2,
+            rescale_factor: 0.00392156862745098,
+            size: { width: 1024, height: 1024 }
+          }
+        });
       }
-      if (!out) {
-        st.textContent = "Removing background…";
-        try { out = await localCutout(c0); basic = true; }
-        catch (e2) { throw new Error("AI model failed (" + errs.join(" | ").slice(0, 300) + "). " + e2.message); }
+
+      st.textContent = "Removing background cleanly...";
+      const image = await RawImage.fromURL(origUrl);
+      const { pixel_values } = await rmbgProcessor(image);
+      const { output } = await rmbgModel({ input: pixel_values });
+
+      // Resize mask to original photo dimensions
+      const mask = await RawImage.fromTensor(output[0].mul(255).to("uint8")).resize(image.width, image.height);
+
+      // Composite original image with AI alpha mask
+      const cutCanvas = document.createElement("canvas");
+      cutCanvas.width = image.width;
+      cutCanvas.height = image.height;
+      const cutCtx = cutCanvas.getContext("2d");
+
+      const srcImg = await loadImageFromFile(f);
+      cutCtx.drawImage(srcImg, 0, 0, image.width, image.height);
+
+      const imgData = cutCtx.getImageData(0, 0, image.width, image.height);
+      for (let i = 0; i < mask.data.length; i++) {
+        imgData.data[i * 4 + 3] = mask.data[i];
       }
-      wbgCut = await loadImageFromFile(new File([out], "cutout.png", { type: "image/png" }));
+      cutCtx.putImageData(imgData, 0, 0);
+
+      wbgCut = cutCanvas;
       drawWbg();
       document.getElementById("wbg-preview").scrollIntoView({ behavior: "smooth", block: "center" });
-      st.textContent = basic ? "Done (basic mode, best with plain backgrounds). Pick a color or download." : "Done. Pick a color below the photo or download it.";
+      st.textContent = "Done! Pick a background color below or click Download JPG.";
+
     } catch (e) {
-      console.error(e);
-      st.textContent = "Could not remove the background: " + ((e && (e.message || e.name)) || e);
+      console.error("AI Error:", e);
+      st.textContent = "Error: Could not load AI model. Please check your internet connection and try again.";
     }
   }
+
   function downloadWbg() {
     if (!wbgCut) { runWbg(); return; }
-    document.getElementById("wbg-canvas").toBlob(b => saveBlob(b, "pressimg-background.jpg"), "image/jpeg", 0.95);
+    document.getElementById("wbg-canvas").toBlob(b => saveBlob(b, "pressimg-white-bg.jpg"), "image/jpeg", 0.95);
   }
 
   // 1b. INCREASE IMAGE SIZE
@@ -1659,11 +1617,18 @@
     let byteLen = 0;
     const pushStr = s => { const b = enc.encode(s); chunks.push(b); byteLen += b.length; };
     const pushBytes = b => { chunks.push(b); byteLen += b.length; };
-    pushStr("%PDF-1.4\n");
+    pushStr("%PDF-1.4
+");
     const totalObjs = 2 + pages.length * 3;
     const kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
-    offsets.push(byteLen); pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-    offsets.push(byteLen); pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>\nendobj\n`);
+    offsets.push(byteLen); pushStr("1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+");
+    offsets.push(byteLen); pushStr(`2 0 obj
+<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>
+endobj
+`);
     pages.forEach((p, i) => {
       const pageId = 3 + i * 3, contentId = 4 + i * 3, imgId = 5 + i * 3;
       const a4W = 595.28, a4H = 841.89, m = 24;
@@ -1671,15 +1636,38 @@
       const dw = (p.imgW * sc).toFixed(2), dh = (p.imgH * sc).toFixed(2);
       const dx = ((a4W - dw) / 2).toFixed(2), dy = ((a4H - dh) / 2).toFixed(2);
       const st = `q ${dw} 0 0 ${dh} ${dx} ${dy} cm /Im0 Do Q`;
-      offsets.push(byteLen); pushStr(`${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${a4W} ${a4H}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`);
-      offsets.push(byteLen); pushStr(`${contentId} 0 obj\n<< /Length ${st.length} >>\nstream\n${st}\nendstream\nendobj\n`);
-      offsets.push(byteLen); pushStr(`${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.imgW} /Height ${p.imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`);
-      pushBytes(p.bytes); pushStr("\nendstream\nendobj\n");
+      offsets.push(byteLen); pushStr(`${pageId} 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${a4W} ${a4H}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>
+endobj
+`);
+      offsets.push(byteLen); pushStr(`${contentId} 0 obj
+<< /Length ${st.length} >>
+stream
+${st}
+endstream
+endobj
+`);
+      offsets.push(byteLen); pushStr(`${imgId} 0 obj
+<< /Type /XObject /Subtype /Image /Width ${p.imgW} /Height ${p.imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>
+stream
+`);
+      pushBytes(p.bytes); pushStr("
+endstream
+endobj
+");
     });
     const xrefPos = byteLen;
-    pushStr(`xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`);
-    for (let i = 1; i <= totalObjs; i++) pushStr(String(offsets[i]).padStart(10, "0") + " 00000 n \n");
-    pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+    pushStr(`xref
+0 ${totalObjs + 1}
+0000000000 65535 f 
+`);
+    for (let i = 1; i <= totalObjs; i++) pushStr(String(offsets[i]).padStart(10, "0") + " 00000 n 
+");
+    pushStr(`trailer
+<< /Size ${totalObjs + 1} /Root 1 0 R >>
+startxref
+${xrefPos}
+%%EOF`);
     return new Blob(chunks, { type: "application/pdf" });
   }
 
@@ -1859,7 +1847,8 @@
     if (m === "signature") return;
     const c = document.getElementById("createCanvas"), ctx = c.getContext("2d");
     const color = document.getElementById("crt-color").value;
-    const lines = (document.getElementById("crt-input").value || "").split("\n");
+    const lines = (document.getElementById("crt-input").value || "").split("
+");
     c.width = 800; c.height = Math.max(260, 100 + lines.length * 46);
     ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
 
@@ -1872,7 +1861,7 @@
       ctx.fillStyle = color; ctx.font = "bold 30px 'Cambria Math', 'Times New Roman', serif";
       ctx.textAlign = "center";
       lines.forEach((line, i) => {
-        const pretty = line.replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)").replace(/\\sqrt\{([^}]+)\}/g, "√($1)").replace(/\\pi/g, "π").replace(/\\alpha/g, "α").replace(/\\beta/g, "β").replace(/\\sum/g, "∑").replace(/\\int/g, "∫");
+        const pretty = line.replace(/\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)").replace(/\sqrt\{([^}]+)\}/g, "√($1)").replace(/\pi/g, "π").replace(/\alpha/g, "α").replace(/\beta/g, "β").replace(/\sum/g, "∑").replace(/\int/g, "∫");
         ctx.fillText(pretty, c.width / 2, 75 + i * 46, c.width - 50);
       });
       ctx.textAlign = "left";
