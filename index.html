@@ -370,9 +370,9 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
   <button type="button" class="acc-trigger" onclick="toggleAcc(this)">Crop <span class="acc-arrow">▼</span></button>
   <div class="acc-body">
     <div class="menu-group-label">CROP</div>
-    <button type="button" class="sub-item" onclick="openTool('crop', {mode:'rect'})">Crop Image</button>
-    <button type="button" class="sub-item" onclick="openTool('crop', {mode:'circle'})">Circle Crop</button>
-    <button type="button" class="sub-item" onclick="openTool('crop', {mode:'freehand'})">Freehand Crop</button>
+    <button type="button" class="sub-item" onclick="openTool('crop', {mode:'rect', only:'crop'})">Crop Image</button>
+    <button type="button" class="sub-item" onclick="openTool('crop', {mode:'circle', only:'crop'})">Circle Crop</button>
+    <button type="button" class="sub-item" onclick="openTool('crop', {mode:'freehand', only:'crop'})">Freehand Crop</button>
     <button type="button" class="sub-item" onclick="openTool('split')">Image Splitter</button>
   </div>
 
@@ -397,10 +397,10 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
     <button type="button" class="sub-item" onclick="openTool('edit', {focus:'border'})">Add Border to Photo</button>
     <button type="button" class="sub-item" onclick="openTool('edit', {focus:'blur'})">Blur Image</button>
     <button type="button" class="sub-item" onclick="openTool('edit', {focus:'contrast'})">Image Contrast</button>
-    <button type="button" class="sub-item" onclick="openTool('crop', {mode:'rect'})">Rotate Image</button>
+    <button type="button" class="sub-item" onclick="openTool('crop', {only:'rotate'})">Rotate Image</button>
     <button type="button" class="sub-item" onclick="openTool('edit', {focus:'text'})">Add Text to Image</button>
     <button type="button" class="sub-item" onclick="openTool('edit', {focus:'watermark'})">Watermark Image</button>
-    <button type="button" class="sub-item" onclick="openTool('crop', {mode:'rect'})">Flip Image</button>
+    <button type="button" class="sub-item" onclick="openTool('crop', {only:'flip'})">Flip Image</button>
     <button type="button" class="sub-item" onclick="openTool('edit', {focus:'blurbg'})">Blur Background</button>
     <div class="menu-group-label">CREATE</div>
     <button type="button" class="sub-item" onclick="openTool('create', {mode:'handwriting'})">Text to Handwriting</button>
@@ -606,7 +606,7 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
       <div class="dz-preview-bar" id="prev-crop"></div>
     </div>
     <div class="controls">
-      <div class="field"><label>Crop Mode</label>
+      <div class="field" id="f-cmode"><label>Crop Mode</label>
         <select id="crop-mode" onchange="resetCropSelection()">
           <option value="rect">Crop Image (Rectangle)</option>
           <option value="circle">Circle Crop</option>
@@ -632,12 +632,12 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
       </div>
     </div>
     <div class="btn-row">
-      <button type="button" class="btn btn-outline" onclick="transformCropImage('rotL')">↺ Rotate -90°</button>
-      <button type="button" class="btn btn-outline" onclick="transformCropImage('rotR')">↻ Rotate +90°</button>
-      <button type="button" class="btn btn-outline" onclick="transformCropImage('flipH')">⇄ Flip H</button>
-      <button type="button" class="btn btn-outline" onclick="transformCropImage('flipV')">⇅ Flip V</button>
-      <button type="button" class="btn btn-outline" onclick="resetCropSelection()">Reset Crop</button>
-      <button type="button" class="btn btn-primary" onclick="applyAndDownloadCrop()">Download Cropped Image</button>
+      <button type="button" class="btn btn-outline" data-g="rot" onclick="transformCropImage('rotL')">↺ Rotate -90°</button>
+      <button type="button" class="btn btn-outline" data-g="rot" onclick="transformCropImage('rotR')">↻ Rotate +90°</button>
+      <button type="button" class="btn btn-outline" data-g="flip" onclick="transformCropImage('flipH')">⇄ Flip H</button>
+      <button type="button" class="btn btn-outline" data-g="flip" onclick="transformCropImage('flipV')">⇅ Flip V</button>
+      <button type="button" class="btn btn-outline" data-g="sel" onclick="resetCropSelection()">Reset Crop</button>
+      <button type="button" class="btn btn-primary" id="crop-dl" onclick="applyAndDownloadCrop()">Download Cropped Image</button>
     </div>
     <div class="canvas-stage"><canvas id="cropCanvas" width="600" height="320"></canvas></div>
   </section>
@@ -794,7 +794,7 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
       <div class="dz-preview-bar" id="prev-pdf"></div>
     </div>
     <div class="controls">
-      <div class="field"><label>PDF Tool</label>
+      <div class="field" id="f-pdfmode" style="display:none"><label>PDF Tool</label>
         <select id="pdf-mode">
           <option value="compress">Compress PDF to Target KB</option>
           <option value="increase">Increase PDF Size (KB)</option>
@@ -804,12 +804,13 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
           <option value="toimg">PDF to Images (PNG/JPG/JPEG/WebP)</option>
         </select>
       </div>
-      <div class="field"><label>Target Size (KB) (Compress/Increase)</label><input type="number" id="pdf-kb" value="200" min="20" /></div>
+      <div class="field"><label>Target Size</label><input type="number" id="pdf-kb" value="200" min="1" /></div>
+      <div class="field"><label>Unit</label><select id="pdf-unit"><option value="KB" selected>KB</option><option value="MB">MB</option><option value="GB">GB</option></select></div>
       <div class="field"><label>PDF-to-Image Format</label><select id="pdf-img-fmt"><option value="image/jpeg|jpg">JPG</option><option value="image/jpeg|jpeg">JPEG</option><option value="image/png|png">PNG</option><option value="image/webp|webp">WebP</option></select></div>
     </div>
     <div class="status-note" id="pdf-status"></div>
     <div class="btn-row">
-      <button type="button" class="btn btn-primary" onclick="runPdfTool()">Process PDF</button>
+      <button type="button" class="btn btn-primary" id="pdf-go" onclick="runPdfTool()">Process PDF</button>
       <button type="button" class="btn btn-outline" onclick="clearResults('pdf-results')">Clear</button>
     </div>
     <div class="results-grid" id="pdf-results"></div>
@@ -1317,7 +1318,7 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
 
   // 4. CROP (RECT, CIRCLE, FREEHAND, ROTATE, FLIP)
   const cropCanvas = document.getElementById("cropCanvas"), cropCtx = cropCanvas.getContext("2d");
-  let cropWork = document.createElement("canvas"), cropRect = null, freePts = [], cropDragging = false, cropStart = { x: 0, y: 0 };
+  let cropOnly = null, cropWork = document.createElement("canvas"), cropRect = null, freePts = [], cropDragging = false, cropStart = { x: 0, y: 0 };
 
   setupDropzone("crop", true, async files => {
     const img = await loadImageFromFile(files[0]);
@@ -1343,6 +1344,7 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
 
   function drawCropView() {
     if (!cropWork.width) return;
+    if (["rotate", "flip", "rf"].includes(cropOnly)) { cropCanvas.width = cropWork.width; cropCanvas.height = cropWork.height; cropCtx.clearRect(0, 0, cropCanvas.width, cropCanvas.height); cropCtx.drawImage(cropWork, 0, 0); return; }
     const mode = document.getElementById("crop-mode").value;
     cropCanvas.width = cropWork.width; cropCanvas.height = cropWork.height;
     cropCtx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
@@ -1434,6 +1436,7 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
 
   function applyAndDownloadCrop() {
     if (!cropWork.width) return alert("Upload an image first.");
+    if (["rotate", "flip", "rf"].includes(cropOnly)) { const f = parseFmt(document.getElementById("crop-fmt").value), o = document.createElement("canvas"); o.width = cropWork.width; o.height = cropWork.height; const c2 = o.getContext("2d"); if (f.mime === "image/jpeg") { c2.fillStyle = "#fff"; c2.fillRect(0, 0, o.width, o.height); } c2.drawImage(cropWork, 0, 0); o.toBlob(b => saveBlob(b, `${cropOnly === "rotate" ? "rotated" : cropOnly === "flip" ? "flipped" : "edited"}-image.${f.ext}`), f.mime, 0.94); return; }
     const mode = document.getElementById("crop-mode").value;
     const { mime, ext } = parseFmt(document.getElementById("crop-fmt").value);
     const out = document.createElement("canvas"), octx = out.getContext("2d");
@@ -1743,7 +1746,8 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
     const files = fileStore.pdf;
     if (!files.length) return alert("Please select PDF file(s) first.");
     const mode = document.getElementById("pdf-mode").value;
-    const kb = Math.max(20, parseFloat(document.getElementById("pdf-kb").value) || 200);
+    const pv = parseFloat(document.getElementById("pdf-kb").value) || 200, pu = document.getElementById("pdf-unit").value;
+    const kb = Math.max(20, pv * ({ KB: 1, MB: 1024, GB: 1048576 }[pu] || 1)), lab = pv + pu;
     const { mime, ext } = parseFmt(document.getElementById("pdf-img-fmt").value);
     const st = document.getElementById("pdf-status");
     st.classList.add("show"); st.textContent = "Loading PDF tools...";
@@ -1775,7 +1779,8 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
           addResultCard("pdf-results", blob, `page-${i + 1}.pdf`, `Page ${i + 1} • ${formatBytes(blob.size)}`, true);
         }
       } else if (mode === "increase") {
-        st.textContent = `Increasing PDF size to ~${kb} KB...`;
+        if (kb > 204800) { st.textContent = "A browser can add up to 200 MB. Please choose a smaller size."; return; }
+        st.textContent = `Increasing PDF size to ~${lab}...`;
         const doc = await PDFLib.PDFDocument.load(await files[0].arrayBuffer());
         let bytes = await doc.save({ useObjectStreams: false });
         const target = kb * 1024;
@@ -1784,7 +1789,7 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
           bytes = await doc.save({ useObjectStreams: false });
         }
         const blob = new Blob([bytes], { type: "application/pdf" });
-        addResultCard("pdf-results", blob, `resized-${kb}KB.pdf`, `Size: <strong>${formatBytes(blob.size)}</strong>`, true);
+        addResultCard("pdf-results", blob, `resized-${lab}.pdf`, `Size: <strong>${formatBytes(blob.size)}</strong>`, true);
       } else if (mode === "nup") {
         st.textContent = "Creating 2-pages-per-sheet PDF...";
         const src = await PDFLib.PDFDocument.load(await files[0].arrayBuffer());
@@ -1833,7 +1838,7 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
             quality = Math.max(0.15, quality * 0.65);
             scale = Math.max(0.45, scale * 0.78);
           }
-          addResultCard("pdf-results", outBlob, `compressed-${kb}KB.pdf`, `${formatBytes(files[0].size)} → <strong>${formatBytes(outBlob.size)}</strong>`, true);
+          addResultCard("pdf-results", outBlob, `compressed-${lab}.pdf`, `${formatBytes(files[0].size)} → <strong>${formatBytes(outBlob.size)}</strong>`, true);
         }
       }
       st.textContent = "Completed!";
@@ -1849,7 +1854,7 @@ const PI = { file: null, kb: null, pdfkb: null };
 const DIR = [
   ["g-size", "Size & Resize", [["Reduce Size", "compress", "compress", {}, 1], ["Increase Image Size", "expand", "increase"], ["Resize Image Pixel", "aspect_ratio", "resize"]]],
   ["g-photo", "Photo & Background", [["Add White Background", "auto_fix_high", "white"], ["Passport Size Photo", "badge", "passai"]]],
-  ["g-edit", "Crop & Edit", [["Crop Image", "crop", "crop", { mode: "rect" }], ["Circle Crop", "radio_button_unchecked", "crop", { mode: "circle" }], ["Freehand Crop", "lasso_select", "crop", { mode: "freehand" }], ["Rotate & Flip", "rotate_right", "crop", { mode: "rect" }], ["Image Splitter", "grid_view", "split"], ["Add Name & Date", "calendar_today", "edit", { focus: "namedate" }], ["Watermark Image", "branding_watermark", "edit", { focus: "watermark" }], ["Blur Background", "blur_on", "edit", { focus: "blurbg" }], ["Add Border", "border_outer", "edit", { focus: "border" }], ["Blur Image", "blur_circular", "edit", { focus: "blur" }], ["Image Contrast", "contrast", "edit", { focus: "contrast" }], ["Add Text to Image", "text_fields", "edit", { focus: "text" }]]],
+  ["g-edit", "Crop & Edit", [["Crop Image", "crop", "crop", { mode: "rect", only: "crop" }], ["Circle Crop", "radio_button_unchecked", "crop", { mode: "circle", only: "crop" }], ["Freehand Crop", "lasso_select", "crop", { mode: "freehand", only: "crop" }], ["Rotate & Flip", "rotate_right", "crop", { only: "rf" }], ["Image Splitter", "grid_view", "split"], ["Add Name & Date", "calendar_today", "edit", { focus: "namedate" }], ["Watermark Image", "branding_watermark", "edit", { focus: "watermark" }], ["Blur Background", "blur_on", "edit", { focus: "blurbg" }], ["Add Border", "border_outer", "edit", { focus: "border" }], ["Blur Image", "blur_circular", "edit", { focus: "blur" }], ["Image Contrast", "contrast", "edit", { focus: "contrast" }], ["Add Text to Image", "text_fields", "edit", { focus: "text" }]]],
   ["g-conv", "Format Conversions", [["Image to PDF", "picture_as_pdf", "convert", { fmt: "pdf" }], ["Image to JPG", "swap_horiz", "convert", { fmt: "jpg" }], ["Image to PNG", "swap_horiz", "convert", { fmt: "png" }], ["Image to WebP", "photo_library", "convert", { fmt: "webp" }], ["Image to Text (OCR)", "document_scanner", "ocr"]]],
   ["g-create", "Join & Create", [["Join Images", "view_column", "merge", { dir: "horizontal" }], ["Photo & Signature", "draw", "merge", { dir: "vertical" }], ["Signature Maker", "ink_pen", "create", { mode: "signature" }], ["Text to Handwriting", "edit_note", "create", { mode: "handwriting" }], ["LaTeX to Image", "functions", "create", { mode: "latex" }]]],
   ["g-pdf", "PDF Tools", [["Compress PDF", "compress", "pdf", { mode: "compress", kb: 300 }], ["Increase PDF Size", "expand", "pdf", { mode: "increase", kb: 500 }], ["Merge PDF", "merge_type", "pdf", { mode: "merge" }], ["Split PDF", "call_split", "pdf", { mode: "split" }], ["Multiple Pages per Sheet", "dashboard", "pdf", { mode: "nup" }], ["PDF to Images", "photo_library", "pdf", { mode: "toimg" }]]]
@@ -1879,7 +1884,7 @@ function feedFile(tab, f) {
   const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; inp.dispatchEvent(new Event("change"));
 }
 function openTool(tab, opts = {}) {
-  showView("tool"); openToolBase(tab, opts);
+  showView("tool"); openToolBase(tab, opts); applyToolUI(tab, opts);
   if (tab === "compress" && PI.kb) { document.getElementById("cmp-size").value = PI.kb; document.getElementById("cmp-unit").value = "KB"; }
   if (PI.file) feedFile(tab, PI.file);
   PI.kb = null; PI.pdfkb = null; document.querySelectorAll(".pill[data-kb],.pill[data-pdf]").forEach(p => p.classList.remove("on"));
@@ -2058,6 +2063,60 @@ async function runPass() {
 }
 pbtn.onclick = async () => { if (!PP.cut) return runPass(); ppRender(); saveBlob(await ppBlob(document.getElementById("pp-canvas")), baseName(PP.file) + "-passport.jpg"); };
 
+function applyToolUI(tab, o) {
+  const $ = id => document.getElementById(id);
+  const vis = (id, v) => { const e = $(id), f = e && (e.closest(".field") || e); if (f) f.style.display = v ? "" : "none"; };
+  const T = (a, b) => { $("heroTitle").textContent = a; if (b) $("heroSub").textContent = b; };
+  if (tab === "pdf") {
+    const m = o.mode || $("pdf-mode").value; $("pdf-mode").value = m;
+    const sz = m === "compress" || m === "increase";
+    vis("pdf-kb", sz); vis("pdf-unit", sz); vis("pdf-img-fmt", m === "toimg");
+    if (o.kb) { $("pdf-kb").value = o.kb; $("pdf-unit").value = "KB"; }
+    const N = {
+      compress: ["Compress PDF", "Choose the size you need, in KB, MB or GB.", "Compress PDF"],
+      increase: ["Increase PDF Size", "Make your PDF bigger to an exact size, in KB, MB or GB.", "Increase PDF Size"],
+      merge: ["Merge PDF", "Select two or more PDFs and join them into one file.", "Merge PDF"],
+      split: ["Split PDF", "Get every page of your PDF as a separate file.", "Split PDF"],
+      nup: ["Multiple Pages per Sheet", "Put two PDF pages on one landscape sheet.", "Create Sheets"],
+      toimg: ["PDF to Images", "Turn every PDF page into a picture.", "Convert to Images"]
+    };
+    T(N[m][0], N[m][1]); $("pdf-go").textContent = N[m][2];
+  }
+  if (tab === "crop") {
+    cropOnly = o.only || null;
+    const tr = ["rotate", "flip", "rf"].includes(cropOnly), m = o.mode || $("crop-mode").value;
+    vis("crop-mode", !o.only); vis("crop-ratio", !tr && m !== "freehand");
+    document.querySelectorAll('#panel-crop [data-g="rot"]').forEach(b => b.style.display = !cropOnly || cropOnly === "rotate" || cropOnly === "rf" ? "" : "none");
+    document.querySelectorAll('#panel-crop [data-g="flip"]').forEach(b => b.style.display = !cropOnly || cropOnly === "flip" || cropOnly === "rf" ? "" : "none");
+    document.querySelectorAll('#panel-crop [data-g="sel"]').forEach(b => b.style.display = tr ? "none" : "");
+    $("crop-dl").textContent = tr ? "Download Image" : "Download Cropped Image";
+    const C = { rotate: ["Rotate Image", "Turn your picture left or right by 90°."], flip: ["Flip Image", "Mirror your picture sideways or upside down."], rf: ["Rotate & Flip Image", "Rotate or flip your picture."] };
+    if (C[cropOnly]) T(...C[cropOnly]);
+    else if (cropOnly === "crop") T(m === "circle" ? "Circle Crop" : m === "freehand" ? "Freehand Crop" : "Crop Image", m === "freehand" ? "Draw around the part you want to keep." : "Drag on the picture to choose the area.");
+    drawCropView();
+  }
+  if (tab === "edit") {
+    const F = { namedate: ["ed-namedate"], border: ["ed-border", "ed-border-color"], blur: ["ed-blur"], contrast: ["ed-contrast", "ed-bright"], text: ["ed-text"], watermark: ["ed-watermark"], blurbg: ["ed-bgblur"] };
+    const sel = F[o.focus];
+    ["ed-bright", "ed-contrast", "ed-blur", "ed-bgblur", "ed-border", "ed-border-color", "ed-text", "ed-watermark", "ed-namedate"].forEach(id => vis(id, !sel || sel.includes(id)));
+    const E = { namedate: ["Add Name and Date on Photo", "Add a name and date strip under your photo."], border: ["Add Border to Photo", "Pick the border width and color."], blur: ["Blur Image", "Slide to blur the whole picture."], contrast: ["Image Contrast", "Change contrast and brightness."], text: ["Add Text to Image", "Type the text to place on your picture."], watermark: ["Watermark Image", "Add a diagonal watermark."], blurbg: ["Blur Background", "Blur everything around the middle of the photo."] };
+    if (E[o.focus]) { T(...E[o.focus]); resetEditControls(); }
+  }
+  if (tab === "merge" && o.dir) {
+    vis("mrg-dir", false);
+    T(o.dir === "vertical" ? "Merge Photo and Signature" : "Join Images", o.dir === "vertical" ? "Put your photo and signature in one picture." : "Join two or more pictures side by side.");
+  }
+  if (tab === "create" && o.mode) {
+    vis("crt-mode", false);
+    const R = { handwriting: ["Text to Handwriting", "Turn typed text into handwriting."], signature: ["Signature Maker", "Draw your signature and download it."], latex: ["LaTeX to Image", "Turn a math formula into a picture."] };
+    T(...R[o.mode]);
+  }
+  if (tab === "convert" && o.fmt) {
+    vis("cnv-format", false); vis("cnv-quality", o.fmt !== "png");
+    const V = { pdf: "Image to PDF", jpg: "Image to JPG", jpeg: "Image to JPEG", png: "Image to PNG", webp: "Image to WebP" };
+    T(V[o.fmt], "Choose your pictures, then press Convert Now.");
+  }
+}
 renderDir();
 </script>
 </body>
