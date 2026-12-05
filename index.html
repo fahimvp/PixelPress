@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta name="google-site-verification" content="Ptp8UAgG2z-SwbxR6k2_Be0hzV7zlKwgRbKnODSp0nY" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="google-site-verification" content="-D_axPXXIz4CkFTWeKM9WMw5C5KQ_jQcKw0CjZMUwh8" />
   <title>pressIMG — Image &amp; PDF Tools</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 0H23A9 9 0 0 1 32 9V23A9 9 0 0 1 23 32H1A1 1 0 0 1 0 31V9A9 9 0 0 1 9 0Z' fill='%232f46eb'/%3E%3Ccircle cx='16' cy='16' r='7.4' fill='%23f7d866'/%3E%3C/svg%3E">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/ort.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Display:wght@500;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
@@ -328,6 +328,11 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
 .pfoot img{width:28px;height:28px;border-radius:6px;object-fit:contain}
 .pfoot2{background:#7D2E18;color:#fff;text-align:center;padding:16px 20px;font-size:13px}.pfoot2 small{display:block;opacity:.8}
 [hidden]{display:none!important}
+.field input[type=file]{width:100%;font-size:.88rem}
+.hint{font-size:.82rem;color:var(--muted);margin:0 0 12px}
+#rmCanvas{cursor:crosshair;touch-action:none}
+.btn-link{background:none;border:0;color:var(--primary);font:inherit;font-weight:700;text-decoration:underline;padding:10px 6px;cursor:pointer}
+.field input[type=range]{accent-color:#7D2E18}
 </style>
 </head>
 <body>
@@ -400,7 +405,8 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
     <button type="button" class="sub-item" onclick="openTool('edit', {focus:'contrast'})">Image Contrast</button>
     <button type="button" class="sub-item" onclick="openTool('crop', {only:'rotate'})">Rotate Image</button>
     <button type="button" class="sub-item" onclick="openTool('edit', {focus:'text'})">Add Text to Image</button>
-    <button type="button" class="sub-item" onclick="openTool('edit', {focus:'watermark'})">Watermark Image</button>
+    <button type="button" class="sub-item" onclick="openTool('wm')">Add Watermark (Text, Logo, Image)</button>
+    <button type="button" class="sub-item" onclick="openTool('rmwm')">Remove Watermark</button>
     <button type="button" class="sub-item" onclick="openTool('crop', {only:'flip'})">Flip Image</button>
     <button type="button" class="sub-item" onclick="openTool('edit', {focus:'blurbg'})">Blur Background</button>
     <div class="menu-group-label">CREATE</div>
@@ -815,6 +821,83 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
       <button type="button" class="btn btn-outline" onclick="clearResults('pdf-results')">Clear</button>
     </div>
     <div class="results-grid" id="pdf-results"></div>
+  </section>
+
+  <!-- ADD WATERMARK -->
+  <section class="panel" id="panel-wm">
+    <div class="dropzone" id="dz-wm">
+      <input class="dz-input" type="file" id="in-wm" accept="image/*" />
+      <div class="dropzone-title">Select or Drag &amp; Drop Photo to Watermark</div>
+      <div class="dropzone-sub">Add a text, logo or image watermark</div>
+      <button type="button" class="dz-pick-btn">Choose Image</button>
+      <div class="dz-preview-bar" id="prev-wm"></div>
+    </div>
+    <div class="controls">
+      <div class="field"><label>Watermark Type</label>
+        <select id="wm-type"><option value="text">Text</option><option value="logo">Logo</option><option value="image">Image</option></select></div>
+      <div class="field" id="wm-f-text"><label>Watermark Text</label><input type="text" id="wm-text" placeholder="Your name or website" /></div>
+      <div class="field" id="wm-f-font"><label>Font</label>
+        <select id="wm-font">
+          <option value="Arial, sans-serif">Arial</option>
+          <option value="Georgia, serif">Georgia</option>
+          <option value="'Courier New', monospace">Courier</option>
+          <option value="Impact, sans-serif">Impact</option>
+          <option value="'Brush Script MT', cursive">Script</option>
+        </select></div>
+      <div class="field" id="wm-f-color"><label>Text Color</label><input type="color" id="wm-color" value="#ffffff" /></div>
+      <div class="field" id="wm-f-file"><label id="wm-file-lbl">Logo File</label><input type="file" id="wm-file" accept="image/*" /></div>
+      <div class="field"><label>Position</label>
+        <select id="wm-pos">
+          <option value="center">Center</option>
+          <option value="tl">Top left</option>
+          <option value="tr">Top right</option>
+          <option value="bl">Bottom left</option>
+          <option value="br">Bottom right</option>
+          <option value="tile">Repeat across photo</option>
+        </select></div>
+      <div class="field"><label>Size (<span id="wm-sizeV">50</span>% of width)</label><input type="range" id="wm-size" min="5" max="100" value="50" /></div>
+      <div class="field"><label>Opacity (<span id="wm-opV">45</span>%)</label><input type="range" id="wm-op" min="5" max="100" value="45" /></div>
+      <div class="field"><label>Rotation (<span id="wm-rotV">-30</span>°)</label><input type="range" id="wm-rot" min="-90" max="90" value="-30" /></div>
+      <div class="field"><label>Download Format</label>
+        <select id="wm-fmt"><option value="image/jpeg|jpg">JPG</option><option value="image/jpeg|jpeg">JPEG</option><option value="image/png|png">PNG</option><option value="image/webp|webp">WebP</option></select></div>
+    </div>
+    <label class="checkbox-row"><input type="checkbox" id="wm-smart" checked /> Auto text color for contrast (text watermark)</label>
+    <div class="canvas-stage" style="max-height:none"><canvas id="wmCanvas" width="600" height="320"></canvas></div>
+    <div class="btn-row" style="margin-top:14px">
+      <button type="button" class="btn btn-primary" onclick="downloadCanvasSelect('wmCanvas','watermarked-photo','wm-fmt')">Download Watermarked Photo</button>
+      <button type="button" class="btn btn-outline" onclick="wmReset()">Reset</button>
+    </div>
+  </section>
+
+  <!-- REMOVE WATERMARK -->
+  <section class="panel" id="panel-rmwm">
+    <div class="dropzone" id="dz-rmwm">
+      <input class="dz-input" type="file" id="in-rmwm" accept="image/*" />
+      <div class="dropzone-title">Select or Drag &amp; Drop Photo</div>
+      <div class="dropzone-sub">Paint over the watermark to remove it</div>
+      <button type="button" class="dz-pick-btn">Choose Image</button>
+      <div class="dz-preview-bar" id="prev-rmwm"></div>
+    </div>
+    <p class="hint">Paint over the watermark with the brush, or drag a box around it. Then press Remove Watermark. Works best on plain or softly textured backgrounds. Use it only on photos you own or have permission to edit.</p>
+    <div class="controls">
+      <div class="field"><label>Selection Tool</label>
+        <select id="rm-mode"><option value="brush">Brush</option><option value="rect">Box</option><option value="erase">Eraser (undo painting)</option></select></div>
+      <div class="field"><label>Brush Size (<span id="rm-szV">30</span>)</label><input type="range" id="rm-size" min="6" max="120" value="30" /></div>
+      <div class="field"><label>Download Format</label>
+        <select id="rm-fmt"><option value="image/jpeg|jpg">JPG</option><option value="image/jpeg|jpeg">JPEG</option><option value="image/png|png">PNG</option><option value="image/webp|webp">WebP</option></select></div>
+    </div>
+    <div class="preset-pills">
+      <span class="pill" onclick="rmQuick('br')">Select bottom right</span>
+      <span class="pill" onclick="rmQuick('bottom')">Select bottom strip</span>
+      <span class="pill" onclick="rmQuick('top')">Select top strip</span>
+      <span class="pill" onclick="rmQuick('center')">Select center band</span>
+    </div>
+    <div class="canvas-stage" style="max-height:none"><canvas id="rmCanvas" width="600" height="320"></canvas></div>
+    <div class="ai-msg" id="rm-msg"></div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="rm-main" onclick="rmMain()">Remove Watermark</button>
+      <button type="button" class="btn-link" id="rm-undo" onclick="rmUndo()">Undo</button>
+    </div>
   </section>
 
   <section class="panel" id="panel-white">
@@ -1851,11 +1934,13 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
 /* ================= pressIMG shell: home, picker, AI tools ================= */
 titles.white = ["Add White Background", "AI removes the background and gives you a clean white one."];
 titles.passai = ["Passport Size Photo Maker", "AI background removal, white background and head-and-shoulders framing at 300 DPI."];
+titles.wm = ["Add Watermark", "Add a text, logo or image watermark to your photo."];
+titles.rmwm = ["Remove Watermark", "Paint over a watermark and it is filled in from the pixels around it."];
 const PI = { file: null, kb: null, pdfkb: null };
 const DIR = [
   ["g-size", "Size & Resize", [["Reduce Size", "compress", "compress", {}, 1], ["Increase Image Size", "expand", "increase"], ["Resize Image Pixel", "aspect_ratio", "resize"]]],
   ["g-photo", "Photo & Background", [["Add White Background", "auto_fix_high", "white"], ["Passport Size Photo", "badge", "passai"]]],
-  ["g-edit", "Crop & Edit", [["Crop Image", "crop", "crop", { mode: "rect", only: "crop" }], ["Circle Crop", "radio_button_unchecked", "crop", { mode: "circle", only: "crop" }], ["Freehand Crop", "lasso_select", "crop", { mode: "freehand", only: "crop" }], ["Rotate & Flip", "rotate_right", "crop", { only: "rf" }], ["Image Splitter", "grid_view", "split"], ["Add Name & Date", "calendar_today", "edit", { focus: "namedate" }], ["Watermark Image", "branding_watermark", "edit", { focus: "watermark" }], ["Blur Background", "blur_on", "edit", { focus: "blurbg" }], ["Add Border", "border_outer", "edit", { focus: "border" }], ["Blur Image", "blur_circular", "edit", { focus: "blur" }], ["Image Contrast", "contrast", "edit", { focus: "contrast" }], ["Add Text to Image", "text_fields", "edit", { focus: "text" }]]],
+  ["g-edit", "Crop & Edit", [["Crop Image", "crop", "crop", { mode: "rect", only: "crop" }], ["Circle Crop", "radio_button_unchecked", "crop", { mode: "circle", only: "crop" }], ["Freehand Crop", "lasso_select", "crop", { mode: "freehand", only: "crop" }], ["Rotate & Flip", "rotate_right", "crop", { only: "rf" }], ["Image Splitter", "grid_view", "split"], ["Add Name & Date", "calendar_today", "edit", { focus: "namedate" }], ["Add Watermark", "branding_watermark", "wm"], ["Remove Watermark", "ink_eraser", "rmwm"], ["Blur Background", "blur_on", "edit", { focus: "blurbg" }], ["Add Border", "border_outer", "edit", { focus: "border" }], ["Blur Image", "blur_circular", "edit", { focus: "blur" }], ["Image Contrast", "contrast", "edit", { focus: "contrast" }], ["Add Text to Image", "text_fields", "edit", { focus: "text" }]]],
   ["g-conv", "Format Conversions", [["Image to PDF", "picture_as_pdf", "convert", { fmt: "pdf" }], ["Image to JPG", "swap_horiz", "convert", { fmt: "jpg" }], ["Image to PNG", "swap_horiz", "convert", { fmt: "png" }], ["Image to WebP", "photo_library", "convert", { fmt: "webp" }], ["Image to Text (OCR)", "document_scanner", "ocr"]]],
   ["g-create", "Join & Create", [["Join Images", "view_column", "merge", { dir: "horizontal" }], ["Photo & Signature", "draw", "merge", { dir: "vertical" }], ["Signature Maker", "ink_pen", "create", { mode: "signature" }], ["Text to Handwriting", "edit_note", "create", { mode: "handwriting" }], ["LaTeX to Image", "functions", "create", { mode: "latex" }]]],
   ["g-pdf", "PDF Tools", [["Compress PDF", "compress", "pdf", { mode: "compress", kb: 300 }], ["Increase PDF Size", "expand", "pdf", { mode: "increase", kb: 500 }], ["Merge PDF", "merge_type", "pdf", { mode: "merge" }], ["Split PDF", "call_split", "pdf", { mode: "split" }], ["Multiple Pages per Sheet", "dashboard", "pdf", { mode: "nup" }], ["PDF to Images", "photo_library", "pdf", { mode: "toimg" }]]]
@@ -2118,6 +2203,334 @@ function applyToolUI(tab, o) {
     T(V[o.fmt], "Choose your pictures, then press Convert Now.");
   }
 }
+/* ================= 1. Add Watermark (Smart Contrast + Clean Render) ================= */
+(function () {
+  const $ = id => document.getElementById(id);
+  const cv = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  const wm = { base: null, mark: null };
+  const DEF = {
+    text:  { size: 36, op: 42, rot: -25, pos: "center" },
+    logo:  { size: 18, op: 92, rot: 0,   pos: "br" },
+    image: { size: 36, op: 45, rot: 0,   pos: "center" }
+  };
+
+  function sampleLuminance(ctx, cx, cy, r) {
+    const x0 = Math.max(0, Math.floor(cx - r)), y0 = Math.max(0, Math.floor(cy - r));
+    const x1 = Math.min(ctx.canvas.width, Math.ceil(cx + r)), y1 = Math.min(ctx.canvas.height, Math.ceil(cy + r));
+    const d = ctx.getImageData(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)).data;
+    let sum = 0, cnt = 0;
+    for (let i = 0; i < d.length; i += 16) { sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; cnt++; }
+    return cnt ? sum / cnt : 128;
+  }
+
+  function ui() {
+    const t = $("wm-type").value, d = DEF[t];
+    ["wm-f-text", "wm-f-font", "wm-f-color"].forEach(id => { if ($(id)) $(id).style.display = t === "text" ? "" : "none"; });
+    if ($("wm-f-file")) $("wm-f-file").style.display = t === "text" ? "none" : "";
+    if ($("wm-file-lbl")) $("wm-file-lbl").textContent = t === "logo" ? "Logo File (Transparent PNG works best)" : "Watermark Image";
+    $("wm-size").value = d.size; $("wm-op").value = d.op; $("wm-rot").value = d.rot; $("wm-pos").value = d.pos;
+    render();
+  }
+
+  function makeMark(W, smartFill = null) {
+    if ($("wm-type").value === "text") {
+      const t = $("wm-text").value.trim();
+      if (!t) return null;
+      const fam = $("wm-font").value, probe = cv(1, 1).getContext("2d");
+      probe.font = "700 100px " + fam;
+      const measured = probe.measureText(t).width || 100;
+      const fs = Math.max(14, Math.min(W * 0.22, 100 * (W * 0.85) / measured));
+      const pad = Math.ceil(fs * 0.45);
+      const m = cv(Math.max(120, Math.min(W, measured * (fs / 100)) + pad * 2), fs * 1.5 + pad * 2);
+      const x = m.getContext("2d");
+      x.font = "700 " + fs + "px " + fam; x.textAlign = "center"; x.textBaseline = "middle";
+      const fill = smartFill || $("wm-color").value;
+      const isLight = fill.toLowerCase() === "#ffffff" || fill.toLowerCase() === "#fff";
+      x.shadowColor = isLight ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.35)";
+      x.shadowBlur = Math.max(2, fs * 0.08); x.shadowOffsetY = Math.max(1, fs * 0.03);
+      x.fillStyle = fill;
+      x.fillText(t, m.width / 2, m.height / 2, m.width - pad);
+      return m;
+    }
+    if (!wm.mark) return null;
+    const m = cv(W, W * wm.mark.naturalHeight / wm.mark.naturalWidth);
+    m.getContext("2d").drawImage(wm.mark, 0, 0, m.width, m.height);
+    return m;
+  }
+
+  function render() {
+    $("wm-sizeV").textContent = $("wm-size").value; $("wm-opV").textContent = $("wm-op").value; $("wm-rotV").textContent = $("wm-rot").value;
+    if (!wm.base) return;
+    const c = $("wmCanvas"); c.width = wm.base.naturalWidth; c.height = wm.base.naturalHeight;
+    const x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(wm.base, 0, 0);
+
+    const targetW = Math.round(c.width * $("wm-size").value / 100);
+    const smart = $("wm-smart")?.checked, rot = $("wm-rot").value * Math.PI / 180, pos = $("wm-pos").value;
+    const g = Math.max(12, c.width * 0.03), alpha = $("wm-op").value / 100;
+
+    if (pos === "tile") {
+      const m = makeMark(targetW, smart ? "#ffffff" : null);
+      if (!m) return;
+      x.save(); x.globalAlpha = alpha; x.translate(c.width / 2, c.height / 2); x.rotate(rot);
+      const d = Math.hypot(c.width, c.height), sx = Math.max(60, m.width * 1.35), sy = Math.max(50, m.height * 1.9);
+      let row = 0;
+      for (let yy = -d / 2; yy <= d / 2; yy += sy, row++) for (let xx = -d / 2 + (row % 2 ? sx / 2 : 0); xx <= d / 2; xx += sx) x.drawImage(m, xx - m.width / 2, yy - m.height / 2);
+      x.restore();
+      return;
+    }
+
+    const tempMark = makeMark(targetW);
+    if (!tempMark) return;
+    const P = {
+      center: [c.width / 2, c.height / 2],
+      tl: [tempMark.width / 2 + g, tempMark.height / 2 + g],
+      tr: [c.width - tempMark.width / 2 - g, tempMark.height / 2 + g],
+      bl: [tempMark.width / 2 + g, c.height - tempMark.height / 2 - g],
+      br: [c.width - tempMark.width / 2 - g, c.height - tempMark.height / 2 - g]
+    }[pos];
+
+    let smartColor = null;
+    if (smart && $("wm-type").value === "text") {
+      const lum = sampleLuminance(x, P[0], P[1], Math.max(24, targetW * 0.25));
+      smartColor = lum > 155 ? "#18181b" : "#ffffff";
+    }
+    const m = smartColor ? makeMark(targetW, smartColor) : tempMark;
+    if (!m) return;
+    x.save(); x.globalAlpha = alpha; x.translate(P[0], P[1]); x.rotate(rot); x.drawImage(m, -m.width / 2, -m.height / 2); x.restore();
+  }
+
+  setupDropzone("wm", true, async files => { wm.base = await loadImageFromFile(files[0]); render(); });
+  $("wm-type").addEventListener("change", ui);
+  ["wm-text", "wm-font", "wm-color", "wm-pos", "wm-size", "wm-op", "wm-rot"].forEach(id => $(id).addEventListener("input", render));
+  $("wm-smart")?.addEventListener("change", render);
+  $("wm-file").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; wm.mark = await loadImageFromFile(f); render(); });
+  window.wmReset = () => { $("wm-text").value = ""; $("wm-file").value = ""; wm.mark = null; ui(); };
+  ui();
+})();
+
+/* ================= 2. AI Remove Watermark (ONNX LaMa Inpainting + Fallback) ================= */
+(function () {
+  const $ = id => document.getElementById(id);
+  const cv = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  const copy = c => { const n = cv(c.width, c.height); n.getContext("2d").drawImage(c, 0, 0); return n; };
+  const say = t => { if ($("rm-msg")) $("rm-msg").textContent = t; };
+
+  const AI_MODEL_URL = "./models/lama_fp32.onnx";
+  const AI_SIZE = 512;
+  const rm = { base: null, orig: null, mask: null, hist: [], drag: null, raf: 0, session: null, loadingModel: false, aiFailed: false, done: false, painted: false };
+  const rc = $("rmCanvas");
+  const mainBtn = () => { $("rm-main").textContent = rm.done ? "Download Image" : "Remove Watermark"; };
+
+  async function loadAIModel() {
+    if (rm.session) return rm.session;
+    if (rm.aiFailed || typeof ort === "undefined" || !AI_MODEL_URL) return null;
+    if (rm.loadingModel) return null;
+    try {
+      rm.loadingModel = true;
+      say("Loading AI inpainting model…");
+      rm.session = await ort.InferenceSession.create(AI_MODEL_URL, { executionProviders: ["wasm"] });
+      return rm.session;
+    } catch (err) {
+      console.warn("AI model not available, using fallback inpainting:", err);
+      rm.aiFailed = true;
+      return null;
+    } finally { rm.loadingModel = false; }
+  }
+
+  // LaMa format: image [1,3,H,W] in 0..1, mask [1,1,H,W] in 0 or 1
+  async function aiInpaintCrop(cropCanvas, cropMaskCanvas) {
+    const session = await loadAIModel();
+    if (!session) return null;
+    const S = AI_SIZE, N = S * S;
+    const inImg = cv(S, S), inMsk = cv(S, S), ix = inImg.getContext("2d"), mx = inMsk.getContext("2d");
+    ix.drawImage(cropCanvas, 0, 0, S, S);
+    mx.fillStyle = "#000"; mx.fillRect(0, 0, S, S);
+    mx.drawImage(cropMaskCanvas, 0, 0, S, S);
+    const imgData = ix.getImageData(0, 0, S, S).data, mskData = mx.getImageData(0, 0, S, S).data;
+    const imgT = new Float32Array(3 * N), mskT = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      imgT[i] = imgData[i * 4] / 255; imgT[N + i] = imgData[i * 4 + 1] / 255; imgT[2 * N + i] = imgData[i * 4 + 2] / 255;
+      mskT[i] = mskData[i * 4 + 3] > 35 ? 1.0 : 0.0;
+    }
+    const results = await session.run({
+      image: new ort.Tensor("float32", imgT, [1, 3, S, S]),
+      mask: new ort.Tensor("float32", mskT, [1, 1, S, S])
+    });
+    const o = results[Object.keys(results)[0]].data;
+    const outCanvas = cv(S, S), ox = outCanvas.getContext("2d"), outImg = ox.createImageData(S, S);
+    for (let i = 0; i < N; i++) {
+      const r = o[i], g = o[N + i], b = o[2 * N + i];
+      const scale = Math.max(r, g, b) <= 1.5 ? 255 : 1; // some models output 0..1, others 0..255
+      outImg.data[i * 4] = Math.max(0, Math.min(255, Math.round(r * scale)));
+      outImg.data[i * 4 + 1] = Math.max(0, Math.min(255, Math.round(g * scale)));
+      outImg.data[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(b * scale)));
+      outImg.data[i * 4 + 3] = 255;
+    }
+    ox.putImageData(outImg, 0, 0);
+    const resized = cv(cropCanvas.width, cropCanvas.height);
+    resized.getContext("2d").drawImage(outCanvas, 0, 0, resized.width, resized.height);
+    return resized;
+  }
+
+  // Fallback classical inpaint (used when the AI model is not available)
+  function pyramidFill(d, mk, w, h, iters = 36) {
+    const L = []; let cw = w, ch = h, r = new Float32Array(w * h * 3), t = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) if (!mk[i]) { t[i] = 1; r[i * 3] = d[i * 4]; r[i * 3 + 1] = d[i * 4 + 1]; r[i * 3 + 2] = d[i * 4 + 2]; }
+    L.push({ w: cw, h: ch, r, t });
+    while (cw > 1 || ch > 1) {
+      const nw = (cw + 1) >> 1, nh = (ch + 1) >> 1, nr = new Float32Array(nw * nh * 3), nt = new Float32Array(nw * nh);
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+        const i = y * cw + x, k = (y >> 1) * nw + (x >> 1);
+        nt[k] += t[i]; nr[k * 3] += r[i * 3]; nr[k * 3 + 1] += r[i * 3 + 1]; nr[k * 3 + 2] += r[i * 3 + 2];
+      }
+      cw = nw; ch = nh; r = nr; t = nt; L.push({ w: cw, h: ch, r, t });
+    }
+    let up = null;
+    for (let l = L.length - 1; l >= 0; l--) {
+      const { w: lw, h: lh, r: lr, t: lt } = L[l], av = new Float32Array(lw * lh * 3);
+      for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
+        const i = y * lw + x;
+        if (lt[i] > 0) { av[i * 3] = lr[i * 3] / lt[i]; av[i * 3 + 1] = lr[i * 3 + 1] / lt[i]; av[i * 3 + 2] = lr[i * 3 + 2] / lt[i]; }
+        else if (up) { const k = Math.min(up.h - 1, y >> 1) * up.w + Math.min(up.w - 1, x >> 1); av[i * 3] = up.a[k * 3]; av[i * 3 + 1] = up.a[k * 3 + 1]; av[i * 3 + 2] = up.a[k * 3 + 2]; }
+      }
+      up = { w: lw, h: lh, a: av };
+    }
+    const F = up.a;
+    for (let i = 0; i < w * h; i++) if (!mk[i]) { F[i * 3] = d[i * 4]; F[i * 3 + 1] = d[i * 4 + 1]; F[i * 3 + 2] = d[i * 4 + 2]; }
+    for (let it = 0; it < iters; it++) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x; if (!mk[i]) continue;
+      for (let c = 0; c < 3; c++) F[i * 3 + c] = (F[(i - 1) * 3 + c] + F[(i + 1) * 3 + c] + F[(i - w) * 3 + c] + F[(i + w) * 3 + c]) * 0.25;
+    }
+    return F;
+  }
+  function cleanInpaintFallback(d, mk, w, h, style) {
+    const F = pyramidFill(d, mk, w, h, style === "smooth" ? 50 : 32);
+    for (let i = 0; i < w * h; i++) {
+      if (!mk[i]) continue;
+      d[i * 4] = Math.round(F[i * 3]); d[i * 4 + 1] = Math.round(F[i * 3 + 1]); d[i * 4 + 2] = Math.round(F[i * 3 + 2]); d[i * 4 + 3] = 255;
+    }
+  }
+
+  setupDropzone("rmwm", true, async files => {
+    const img = await loadImageFromFile(files[0]), k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    rm.base = cv(img.naturalWidth * k, img.naturalHeight * k);
+    rm.base.getContext("2d").drawImage(img, 0, 0, rm.base.width, rm.base.height);
+    rm.orig = copy(rm.base); rm.mask = cv(rm.base.width, rm.base.height); rm.hist = []; rm.done = false; rm.painted = false; mainBtn(); say(""); view();
+  });
+
+  function view() {
+    if (!rm.base) return;
+    if (rc.width !== rm.base.width || rc.height !== rm.base.height) { rc.width = rm.base.width; rc.height = rm.base.height; }
+    const x = rc.getContext("2d");
+    x.clearRect(0, 0, rc.width, rc.height); x.drawImage(rm.base, 0, 0);
+    x.globalAlpha = 0.48; x.drawImage(rm.mask, 0, 0); x.globalAlpha = 1;
+    const r = rm.drag && rm.drag.rect;
+    if (r) { x.fillStyle = "rgba(255,45,45,0.32)"; x.fillRect(r.x, r.y, r.w, r.h); x.strokeStyle = "#ef4444"; x.lineWidth = 2; x.strokeRect(r.x, r.y, r.w, r.h); }
+  }
+  const sched = () => { if (!rm.raf) rm.raf = requestAnimationFrame(() => { rm.raf = 0; view(); }); };
+  const pos = e => { const r = rc.getBoundingClientRect(); return { x: (e.clientX - r.left) * rc.width / r.width, y: (e.clientY - r.top) * rc.height / r.height, k: rc.width / r.width }; };
+
+  function stroke(a, b) {
+    const x = rm.mask.getContext("2d"), lw = $("rm-size").value * b.k, er = $("rm-mode").value === "erase";
+    x.save(); x.globalCompositeOperation = er ? "destination-out" : "source-over";
+    x.strokeStyle = x.fillStyle = "#ff2d2d"; x.lineWidth = lw; x.lineCap = x.lineJoin = "round";
+    x.beginPath(); x.arc(b.x, b.y, lw / 2, 0, 7); x.fill();
+    x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke(); x.restore();
+  }
+  rc.addEventListener("pointerdown", e => {
+    if (!rm.base) return; e.preventDefault(); rc.setPointerCapture(e.pointerId);
+    const p = pos(e), m = $("rm-mode").value; rm.drag = { m, s: p, l: p };
+    if (m !== "rect") { stroke(p, p); rm.painted = true; rm.done = false; mainBtn(); sched(); }
+  });
+  rc.addEventListener("pointermove", e => {
+    const d = rm.drag; if (!d) return; const p = pos(e);
+    if (d.m === "rect") d.rect = { x: Math.min(d.s.x, p.x), y: Math.min(d.s.y, p.y), w: Math.abs(p.x - d.s.x), h: Math.abs(p.y - d.s.y) };
+    else { stroke(d.l, p); d.l = p; }
+    sched();
+  });
+  const end = () => {
+    const d = rm.drag; if (!d) return;
+    if (d.m === "rect" && d.rect) { const x = rm.mask.getContext("2d"); x.fillStyle = "#ff2d2d"; x.fillRect(d.rect.x, d.rect.y, d.rect.w, d.rect.h); rm.painted = true; rm.done = false; mainBtn(); }
+    rm.drag = null; view();
+  };
+  rc.addEventListener("pointerup", end); rc.addEventListener("pointercancel", end);
+  $("rm-size").addEventListener("input", () => { $("rm-szV").textContent = $("rm-size").value; });
+
+  window.rmAutoBoostMask = () => {
+    if (!rm.mask) return say("Choose a photo first.");
+    const W = rm.mask.width, H = rm.mask.height, mctx = rm.mask.getContext("2d"), tmp = cv(W, H);
+    tmp.getContext("2d").drawImage(rm.mask, 0, 0);
+    mctx.save(); mctx.filter = "blur(5px)"; mctx.drawImage(tmp, 0, 0); mctx.restore();
+    view(); say("Expanded mask edge cleanly.");
+  };
+
+  window.rmApply = async () => {
+    if (!rm.base) return say("Choose a photo first.");
+    const W = rm.base.width, H = rm.base.height, md = rm.mask.getContext("2d").getImageData(0, 0, W, H).data;
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (md[(y * W + x) * 4 + 3] > 35) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return say("Paint or drag a box over the watermark first, then press Remove Watermark.");
+
+    say("Removing watermark with AI…");
+    rm.hist.push(copy(rm.base)); if (rm.hist.length > 8) rm.hist.shift();
+    const P = 48;
+    x0 = Math.max(0, x0 - P); y0 = Math.max(0, y0 - P); x1 = Math.min(W - 1, x1 + P); y1 = Math.min(H - 1, y1 + P);
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const cropImg = cv(w, h), cropMsk = cv(w, h);
+    cropImg.getContext("2d").drawImage(rm.base, x0, y0, w, h, 0, 0, w, h);
+    cropMsk.getContext("2d").drawImage(rm.mask, x0, y0, w, h, 0, 0, w, h);
+    const mData = cropMsk.getContext("2d").getImageData(0, 0, w, h).data;
+
+    let aiCanvas = null;
+    try { aiCanvas = await aiInpaintCrop(cropImg, cropMsk); } catch (e) { console.warn("AI inpaint failed, using fallback:", e); }
+    const bx = rm.base.getContext("2d");
+
+    if (aiCanvas) {
+      const basePatch = bx.getImageData(x0, y0, w, h), aiPatch = aiCanvas.getContext("2d").getImageData(0, 0, w, h);
+      for (let i = 0; i < w * h; i++) {
+        const a = Math.min(1, mData[i * 4 + 3] / 128);
+        if (a > 0) for (let c = 0; c < 3; c++) basePatch.data[i * 4 + c] = Math.round(basePatch.data[i * 4 + c] * (1 - a) + aiPatch.data[i * 4 + c] * a);
+      }
+      bx.putImageData(basePatch, x0, y0);
+      say("Done with AI! Undo if needed, or download the clean image.");
+    } else {
+      const id = bx.getImageData(x0, y0, w, h), mk = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) mk[i] = mData[i * 4 + 3] > 35 ? 1 : 0;
+      for (let n = 0; n < 3; n++) { const c = mk.slice(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (c[y * w + x]) continue; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < w && yy >= 0 && yy < h && c[yy * w + xx]) mk[y * w + x] = 1; } } }
+      cleanInpaintFallback(id.data, mk, w, h, $("rm-style")?.value || "patch");
+      bx.putImageData(id, x0, y0);
+      say("Done (AI model not found, used the built-in fill).");
+    }
+    rm.mask.getContext("2d").clearRect(0, 0, W, H); rm.painted = false; rm.done = true; mainBtn(); view();
+  };
+
+  window.rmUndo = () => {
+    if (rm.painted) { rm.mask.getContext("2d").clearRect(0, 0, rm.mask.width, rm.mask.height); rm.painted = false; view(); say(""); return; }
+    if (!rm.hist.length) return say("Nothing to undo.");
+    rm.base = rm.hist.pop(); rm.done = false; mainBtn(); view(); say("");
+  };
+  window.rmMain = () => (rm.done ? window.rmDownload() : window.rmApply());
+  window.rmClearSel = () => { if (!rm.mask) return; rm.mask.getContext("2d").clearRect(0, 0, rm.mask.width, rm.mask.height); view(); };
+  window.rmReset = () => { if (!rm.orig) return; rm.base = copy(rm.orig); rm.mask.getContext("2d").clearRect(0, 0, rm.mask.width, rm.mask.height); rm.hist = []; view(); say(""); };
+  window.rmQuick = k => {
+    if (!rm.base) return say("Choose a photo first.");
+    const W = rm.base.width, H = rm.base.height, R = { br: [0.64, 0.86, 0.36, 0.14], bottom: [0, 0.88, 1, 0.12], top: [0, 0, 1, 0.12], center: [0, 0.42, 1, 0.16] }[k];
+    const x = rm.mask.getContext("2d"); x.fillStyle = "rgba(255,45,45,0.55)"; x.fillRect(R[0] * W, R[1] * H, R[2] * W, R[3] * H); rm.painted = true; rm.done = false; mainBtn(); view();
+  };
+  window.rmDownload = () => {
+    if (!rm.base) return say("Choose a photo first.");
+    const f = parseFmt($("rm-fmt").value), o = cv(rm.base.width, rm.base.height), x = o.getContext("2d");
+    if (f.mime === "image/jpeg") { x.fillStyle = "#fff"; x.fillRect(0, 0, o.width, o.height); }
+    x.drawImage(rm.base, 0, 0); o.toBlob(b => saveBlob(b, "watermark-removed." + f.ext), f.mime, 0.95);
+  };
+})();
+
+/* Put every preview above its Download / Clear / Reset buttons */
+document.querySelectorAll(".panel, #crt-text-box, #crt-sig-box").forEach(box => {
+  const row = box.querySelector(":scope > .btn-row"), st = box.querySelector(":scope > .canvas-stage");
+  if (row && st) box.insertBefore(st, row);
+});
+
 renderDir();
 </script>
 </body>
