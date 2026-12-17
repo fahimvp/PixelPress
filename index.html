@@ -809,17 +809,27 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
       <button type="button" class="dz-pick-btn">Choose PDF(s)</button>
       <div class="dz-preview-bar" id="prev-pdf"></div>
     </div>
+    <div id="merge-slots" style="display:none">
+      <div class="ms-row">
+        <div class="ms-slot"><div class="ms-t">PDF 1</div><button type="button" class="btn btn-primary" id="ms-b0">Select PDF 1</button><div class="ms-n" id="ms-n0">No file selected</div></div>
+        <div class="ms-slot"><div class="ms-t">PDF 2</div><button type="button" class="btn btn-primary" id="ms-b1">Select PDF 2</button><div class="ms-n" id="ms-n1">No file selected</div></div>
+      </div>
+      <input type="file" id="ms-f0" accept="application/pdf,.pdf" hidden /><input type="file" id="ms-f1" accept="application/pdf,.pdf" hidden />
+    </div>
+    <style>.ms-row,.phs-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:12px 0}.ms-slot{border:2px dashed #DCC1BA;border-radius:12px;padding:16px;text-align:center}.phs-box{display:block!important;border:1px solid #bbb;margin:14px 0}.phs-slot{padding:22px 16px;text-align:center}.phs-slot+.phs-slot{border-top:1px solid #ccc}.phs-ic{filter:grayscale(1);opacity:.55}.ms-t{font-weight:700;margin-bottom:8px}.ms-n,.phs-n{font-size:13px;margin-top:8px;opacity:.75;word-break:break-all}.phs-ic{font-size:40px;margin-bottom:8px}#igp-c,#phs-c{display:block;max-width:100%;margin:0 auto;border:1px solid #DCC1BA}</style>
     <div class="controls">
       <div class="field" id="f-pdfmode" style="display:none"><label>PDF Tool</label>
         <select id="pdf-mode">
           <option value="compress">Compress PDF to Target KB</option>
           <option value="increase">Increase PDF Size (KB)</option>
           <option value="merge">Merge Multiple PDFs</option>
-          <option value="split">Split PDF (1 File per Page)</option>
+          <option value="split">Split PDF (into 2 files)</option>
           <option value="nup">Multiple Pages per Sheet (2-up)</option>
           <option value="toimg">PDF to Images (PNG/JPG/JPEG/WebP)</option>
         </select>
       </div>
+      <div class="field" id="f-splitmode" style="display:none"><label>Split Method</label><select id="pdf-split"><option value="half">Split in half (2 PDFs)</option><option value="oddeven">Odd pages / Even pages (2 PDFs)</option><option value="custom">I choose the pages for PDF 1</option><option value="each">Every page as a separate file</option></select></div>
+      <div class="field" id="f-splitpages" style="display:none"><label>Pages for PDF 1 (e.g. 1-3, 5)</label><input type="text" id="pdf-pages" placeholder="1-3, 5" /></div>
       <div class="field"><label>Target Size</label><input type="number" id="pdf-kb" value="200" min="1" /></div>
       <div class="field"><label>Unit</label><select id="pdf-unit"><option value="KB" selected>KB</option><option value="MB">MB</option><option value="GB">GB</option></select></div>
       <div class="field"><label>PDF-to-Image Format</label><select id="pdf-img-fmt"><option value="image/jpeg|jpg">JPG</option><option value="image/jpeg|jpeg">JPEG</option><option value="image/png|png">PNG</option><option value="image/webp|webp">WebP</option></select></div>
@@ -833,7 +843,7 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
   </section>
 
   <!-- ADD WATERMARK -->
-  <section class="panel" id="panel-wm">
+  <section class="panel" id="panel-wm-legacy" style="display:none!important">
     <div class="dropzone" id="dz-wm">
       <input class="dz-input" type="file" id="in-wm" accept="image/*" />
       <div class="dropzone-title">Select or Drag &amp; Drop Photo to Watermark</div>
@@ -878,6 +888,41 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
     </div>
   </section>
 
+    <section class="panel" id="panel-wm">
+    <div class="dropzone" id="dz-wmx">
+      <input class="dz-input" type="file" id="in-wmx" accept="image/*" />
+      <div class="dropzone-title">Select or Drag &amp; Drop Photo to Watermark</div>
+      <div class="dropzone-sub">Step 1: choose the photo. Step 2: use “Add Image / Logo” below to pick your logo.</div>
+      <button type="button" class="dz-pick-btn">Choose Image</button>
+      <div class="dz-preview-bar" id="prev-wmx"></div>
+    </div>
+    <div id="wmx-work" hidden>
+    <div class="rmx-stage"><canvas id="wmx-c" width="600" height="320"></canvas></div>
+    <div class="wmx-tabs">
+      <button type="button" id="wmx-ti" class="on">Image</button>
+      <button type="button" id="wmx-tt">Text</button>
+      <button type="button" id="wmx-x" title="Remove watermark">✕</button>
+    </div>
+    <div class="wmx-card">
+      <div id="wmx-pi"><div class="wmx-logos" id="wmx-logos"><button type="button" class="wmx-add" id="wmx-addb"><span class="wmx-plus">+</span><b>Add Image / Logo</b></button></div><input type="file" id="wmx-lf" accept="image/*" multiple hidden /></div>
+      <div id="wmx-pt" hidden>
+        <div class="field"><label>Watermark Text</label><input type="text" id="wmx-text" placeholder="Your name or website" /></div>
+        <div class="field"><label>Font</label><select id="wmx-font"><option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Georgia</option><option value="'Courier New', monospace">Courier</option><option value="Impact, sans-serif">Impact</option><option value="'Brush Script MT', cursive">Script</option></select></div>
+        <div class="field"><label>Text Color</label><input type="color" id="wmx-color" value="#ffffff" /></div>
+      </div>
+      <hr class="rmx-hr" />
+      <div class="wmx-sl"><span class="wmx-lb">Opacity</span><input type="range" id="wmx-op" min="5" max="100" value="50" /></div>
+      <div class="wmx-sl"><span class="wmx-lb">Contrast</span><input type="range" id="wmx-ct" min="0" max="100" value="50" /></div>
+      <label class="checkbox-row" style="margin:14px 0 0"><input type="checkbox" id="wmx-grid" /> Apply Grid Effect</label>
+    </div>
+    <div class="btn-row" style="margin-top:14px;justify-content:center">
+      <button type="button" class="btn btn-primary" id="wmx-dl">Download</button>
+      <select id="wmx-fmt" style="max-width:110px"><option value="image/jpeg|jpg">JPG</option><option value="image/png|png">PNG</option><option value="image/webp|webp">WebP</option></select>
+    </div>
+    <p class="hint" style="text-align:center">ⓘ Rotate &amp; Scale Watermark By Click On Square Dots</p>
+    </div>
+  </section>
+
   <!-- REMOVE WATERMARK -->
   <section class="panel" id="panel-rmwm">
     <div class="dropzone" id="dz-rmwm">
@@ -887,25 +932,36 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
       <button type="button" class="dz-pick-btn">Choose Image</button>
       <div class="dz-preview-bar" id="prev-rmwm"></div>
     </div>
-    <p class="hint">Paint over the watermark with the brush, or drag a box around it. Then press Remove Watermark. Works best on plain or softly textured backgrounds. Use it only on photos you own or have permission to edit.</p>
-    <div class="controls">
-      <div class="field"><label>Selection Tool</label>
-        <select id="rm-mode"><option value="brush">Brush</option><option value="rect">Box</option><option value="erase">Eraser (undo painting)</option></select></div>
-      <div class="field"><label>Brush Size (<span id="rm-szV">30</span>)</label><input type="range" id="rm-size" min="6" max="120" value="30" /></div>
-      <div class="field"><label>Download Format</label>
-        <select id="rm-fmt"><option value="image/jpeg|jpg">JPG</option><option value="image/jpeg|jpeg">JPEG</option><option value="image/png|png">PNG</option><option value="image/webp|webp">WebP</option></select></div>
-    </div>
-    <div class="preset-pills">
-      <span class="pill" onclick="rmQuick('br')">Select bottom right</span>
-      <span class="pill" onclick="rmQuick('bottom')">Select bottom strip</span>
-      <span class="pill" onclick="rmQuick('top')">Select top strip</span>
-      <span class="pill" onclick="rmQuick('center')">Select center band</span>
-    </div>
-    <div class="canvas-stage" style="max-height:none"><canvas id="rmCanvas" width="600" height="320"></canvas></div>
+    <div id="rm-work" hidden>
+    <div class="rmx-stage" id="rm-stage"><canvas id="rmCanvas" width="600" height="320"></canvas></div>
     <div class="ai-msg" id="rm-msg"></div>
-    <div class="btn-row">
-      <button type="button" class="btn btn-primary" id="rm-main" onclick="rmMain()">Remove Watermark</button>
-      <button type="button" class="btn-link" id="rm-undo" onclick="rmUndo()">Undo</button>
+    <div class="rmx-card">
+      <div class="rmx-h"><span>BRUSH SIZE</span><span class="rmx-pill"><b id="rm-szV">38</b> px</span></div>
+      <div class="wmx-sl"><span class="wmx-lb">Brush</span><input type="range" id="rm-size" min="6" max="120" value="38" /></div>
+      <p class="rmx-t">Paint over the logo, then lift the brush. The spot fills in by itself.</p>
+      <div class="rmx-opts">
+        <select id="rm-mode"><option value="brush">Brush</option><option value="rect">Box</option><option value="erase">Eraser (undo painting)</option></select>
+        <label class="checkbox-row" style="margin:0"><input type="checkbox" id="rm-auto" checked /> Auto-remove on lift</label>
+      </div>
+      <hr class="rmx-hr" />
+      <div class="rmx-h"><span>ZOOM &amp; PAN</span><label class="rmx-sw"><input type="checkbox" id="rm-zoomon" /><i></i></label></div>
+      <div id="rm-zoomrow" hidden>
+        <div class="rmx-h" style="margin-top:10px"><span style="font-weight:600;letter-spacing:0;text-transform:none">Zoom level</span><span class="rmx-pill"><b id="rm-zv">1.0</b>x</span></div>
+        <div class="wmx-sl"><span class="wmx-lb">Zoom</span><input type="range" id="rm-zoom" min="10" max="80" value="20" /></div>
+        <div class="rmx-h"><span class="rmx-t" style="margin:0;text-transform:none;letter-spacing:0;font-weight:400">Drag the photo to move it. Turn zoom off to use the brush.</span><button type="button" class="btn-link" id="rm-zreset">✕ Reset</button></div>
+      </div>
+      <hr class="rmx-hr" />
+      <div class="rmx-h"><span>ACTIONS</span></div>
+      <div class="rmx-two"><button type="button" class="btn btn-outline" onclick="rmUndo()">← Undo</button><button type="button" class="btn btn-outline" onclick="rmRedo()">Redo →</button></div>
+      <hr class="rmx-hr" />
+      <div class="rmx-h"><span>DONE WITH CHANGES</span></div>
+      <div class="rmx-two"><button type="button" class="btn btn-outline" id="rm-new">+ New Image</button><button type="button" class="btn btn-primary" onclick="rmDownload()">⬇ Download</button></div>
+      <div class="rmx-h" style="margin-top:14px"><span style="font-weight:600;letter-spacing:0;text-transform:none">Preview original</span><label class="rmx-sw"><input type="checkbox" id="rm-prev" /><i></i></label></div>
+      <div class="rmx-opts" style="margin-top:12px">
+        <select id="rm-fmt"><option value="image/jpeg|jpg">JPG</option><option value="image/jpeg|jpeg">JPEG</option><option value="image/png|png">PNG</option><option value="image/webp|webp">WebP</option></select>
+        <button type="button" class="btn-link" id="rm-main" onclick="rmMain()">Remove Watermark</button>
+      </div>
+    </div>
     </div>
   </section>
 
@@ -946,6 +1002,66 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
       <div class="field"><label>Fill color around photo</label><input type="color" id="so-bg" value="#ffffff"></div>
     </div>
     <div class="btn-row"><button type="button" class="btn btn-primary" id="so-go">Choose Photo</button></div>
+    <div id="tpl-box" hidden>
+      <h3 class="tpl-h">Select Template</h3>
+      <p class="so-hint" style="text-align:left">Pick a ready-made design, then edit the text below.</p>
+      <div id="tpl-grid"></div>
+      <div id="tpl-fields" hidden>
+        <div class="field"><label id="tf-l0"></label><input type="text" id="tf-0" maxlength="80"></div>
+        <div class="field"><label id="tf-l1"></label><input type="text" id="tf-1" maxlength="100"></div>
+        <div class="field" id="tf-w2"><label id="tf-l2"></label><input type="text" id="tf-2" maxlength="100"></div>
+        <div class="btn-row"><button type="button" class="btn btn-outline" id="tpl-none">Remove template</button></div>
+      </div>
+    </div>
+<style>
+.tpl-h{margin:26px 0 6px;font-size:20px}
+.tpl-g{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.65;margin:14px 0 8px}
+#tpl-grid .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.tpl-b{padding:0;border:2px solid #DCC1BA;border-radius:10px;background:#fff;cursor:pointer;overflow:hidden;text-align:left;font:inherit}
+.tpl-b canvas{display:block;width:100%;height:auto}
+.tpl-b span{display:block;padding:6px 8px;font-size:12px}
+.tpl-b.on{border-color:#5c1804;box-shadow:0 0 0 2px #5c1804}
+#tpl-fields{margin-top:16px}
+</style>
+  </section>
+  <section class="panel" id="panel-igpost">
+    <div class="dropzone" id="dz-igpost">
+      <input class="dz-input" type="file" id="in-igpost" accept="image/*" multiple />
+      <div class="dropzone-title">Select Photos for Instagram</div>
+      <div class="dropzone-sub">One photo for a normal post, or several for a swipe carousel</div>
+      <button type="button" class="dz-pick-btn">Choose Photos</button>
+      <div class="dz-preview-bar" id="prev-igpost"></div>
+    </div>
+    <div class="controls">
+      <div class="field"><label>Mode</label><select id="igp-mode"><option value="fit">Fit full photo (add space, no crop)</option><option value="fill">Fill post (crop to the size)</option><option value="seam">Seamless swipe carousel (looks like one picture)</option></select></div>
+      <div class="field"><label>Post Size</label><select id="igp-ratio"><option value="1080x1080">Square 1:1 (1080×1080)</option><option value="1080x1350" selected>Portrait 4:5 (1080×1350)</option><option value="1080x566">Landscape 1.91:1 (1080×566)</option><option value="1080x1920">Story / Reel 9:16 (1080×1920)</option></select></div>
+      <div class="field" id="igp-bgf"><label>Space Around Photo</label><select id="igp-bg"><option value="#ffffff">White</option><option value="#000000">Black</option><option value="blur">Blurred photo</option><option value="custom">Custom colour</option></select></div>
+      <div class="field" id="igp-colf" style="display:none"><label>Colour</label><input type="color" id="igp-col" value="#f5e6ff" /></div>
+      <div class="field" id="igp-blendf" style="display:none"><label>Blend between photos (<span id="igp-blv">20</span>%)</label><input type="range" id="igp-blend" min="0" max="40" value="20" /></div>
+      <div class="field"><label>Format</label><select id="igp-fmt"><option value="image/jpeg|jpg">JPG</option><option value="image/png|png">PNG</option><option value="image/webp|webp">WebP</option></select></div>
+    </div>
+    <p class="hint" id="igp-hint"></p>
+    <div class="canvas-stage"><canvas id="igp-c" width="540" height="675"></canvas></div>
+    <div class="ai-msg" id="igp-msg"></div>
+    <div class="btn-row"><button type="button" class="btn btn-primary" id="igp-go">Create Post Image(s)</button></div>
+    <div class="results-grid" id="igp-results"></div>
+  </section>
+
+  <section class="panel" id="panel-phsig">
+    <div class="phs-box">
+      <div class="phs-slot"><div class="phs-ic">👤</div><button type="button" class="btn btn-primary" id="phs-bp">Select Photo</button><div class="phs-n" id="phs-np">No photo selected</div></div>
+      <div class="phs-slot"><div class="phs-ic">✍️</div><button type="button" class="btn btn-primary" id="phs-bs">Select Signature</button><div class="phs-n" id="phs-ns">No signature selected</div></div>
+      <input type="file" id="phs-fp" accept="image/*" hidden /><input type="file" id="phs-fs" accept="image/*" hidden />
+    </div>
+    <div class="controls">
+      <div class="field"><label>Photo Width (px)</label><input type="number" id="phs-w" value="600" min="100" max="4000" /></div>
+      <div class="field"><label>Signature Width (<span id="phs-sv">80</span>% of photo)</label><input type="range" id="phs-s" min="30" max="100" value="80" /></div>
+      <div class="field"><label>Gap (<span id="phs-gv">10</span> px)</label><input type="range" id="phs-g" min="0" max="80" value="10" /></div>
+      <div class="field"><label>Background</label><input type="color" id="phs-bg" value="#ffffff" /></div>
+      <div class="field"><label>Format</label><select id="phs-fmt"><option value="image/jpeg|jpg">JPG</option><option value="image/png|png">PNG</option><option value="image/webp|webp">WebP</option></select></div>
+    </div>
+    <div class="canvas-stage"><canvas id="phs-c" width="300" height="300"></canvas></div>
+    <div class="btn-row"><button type="button" class="btn btn-primary" id="phs-go">Download Merged Image</button></div>
   </section>
 </section>
 </main>
@@ -1847,9 +1963,13 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
   // 11. PDF TOOLS
   setupDropzone("pdf", false);
   async function runPdfTool() {
-    const files = fileStore.pdf;
-    if (!files.length) return alert("Please select PDF file(s) first.");
     const mode = document.getElementById("pdf-mode").value;
+    let files = fileStore.pdf;
+    if (mode === "merge") {
+      files = (window.mergeSlots || []).filter(Boolean);
+      if (files.length < 2) return alert("Please select both PDF 1 and PDF 2 first.");
+    }
+    if (!files.length) return alert("Please select PDF file(s) first.");
     const pv = parseFloat(document.getElementById("pdf-kb").value) || 200, pu = document.getElementById("pdf-unit").value;
     const kb = Math.max(20, pv * ({ KB: 1, MB: 1024, GB: 1048576 }[pu] || 1)), lab = pv + pu;
     const { mime, ext } = parseFmt(document.getElementById("pdf-img-fmt").value);
@@ -1873,14 +1993,32 @@ main{max-width:1152px;margin:auto;padding:24px 20px 48px}
         const blob = new Blob([await merged.save()], { type: "application/pdf" });
         addResultCard("pdf-results", blob, "merged.pdf", `<strong>${formatBytes(blob.size)}</strong>`, true);
       } else if (mode === "split") {
-        st.textContent = "Splitting PDF pages...";
+        st.textContent = "Splitting PDF...";
         const doc = await PDFLib.PDFDocument.load(await files[0].arrayBuffer());
-        for (let i = 0; i < doc.getPageCount(); i++) {
-          const single = await PDFLib.PDFDocument.create();
-          const [pg] = await single.copyPages(doc, [i]);
-          single.addPage(pg);
-          const blob = new Blob([await single.save()], { type: "application/pdf" });
-          addResultCard("pdf-results", blob, `page-${i + 1}.pdf`, `Page ${i + 1} • ${formatBytes(blob.size)}`, true);
+        const total = doc.getPageCount(), sm = document.getElementById("pdf-split").value;
+        const emit = async (idx, name, label) => {
+          const o = await PDFLib.PDFDocument.create();
+          (await o.copyPages(doc, idx)).forEach(p => o.addPage(p));
+          const blob = new Blob([await o.save()], { type: "application/pdf" });
+          addResultCard("pdf-results", blob, name, `${label} • ${formatBytes(blob.size)}`, true);
+        };
+        const rl = a => { const r = []; let s = a[0], p = a[0]; for (let i = 1; i <= a.length; i++) { const v = a[i]; if (v !== p + 1) { r.push(s === p ? "" + (s + 1) : (s + 1) + "-" + (p + 1)); s = v; } p = v; } return r.join(", "); };
+        if (sm === "each") {
+          for (let i = 0; i < total; i++) await emit([i], `page-${i + 1}.pdf`, `Page ${i + 1}`);
+        } else {
+          if (total < 2) { st.textContent = "This PDF has only 1 page, so it cannot be split into two files."; return; }
+          const all = [...Array(total).keys()]; let A, B;
+          if (sm === "half") { const c = Math.ceil(total / 2); A = all.slice(0, c); B = all.slice(c); }
+          else if (sm === "oddeven") { A = all.filter(i => i % 2 === 0); B = all.filter(i => i % 2 === 1); }
+          else {
+            const set = new Set();
+            document.getElementById("pdf-pages").value.split(",").forEach(t => { const m = t.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/); if (m) { const x = +m[1], y = +(m[2] || m[1]); for (let n = Math.min(x, y); n <= Math.max(x, y); n++) if (n >= 1 && n <= total) set.add(n - 1); } });
+            A = all.filter(i => set.has(i)); B = all.filter(i => !set.has(i));
+            if (!A.length || !B.length) { st.textContent = `Enter page numbers between 1 and ${total}, and leave at least one page for PDF 2.`; return; }
+          }
+          await emit(A, "split-part-1.pdf", `PDF 1 • ${A.length} page(s): ${rl(A)}`);
+          await emit(B, "split-part-2.pdf", `PDF 2 • ${B.length} page(s): ${rl(B)}`);
+          st.textContent = sm === "half" && total % 2 ? `Done. The PDF has an odd number of pages (${total}), so PDF 1 has one extra page.` : "Done.";
         }
       } else if (mode === "increase") {
         if (kb > 204800) { st.textContent = "A browser can add up to 200 MB. Please choose a smaller size."; return; }
@@ -1962,7 +2100,7 @@ const DIR = [
   ["g-photo", "Photo & Background", [["Add White Background", "auto_fix_high", "white"], ["Passport Size Photo", "badge", "passai"]]],
   ["g-edit", "Crop & Edit", [["Crop Image", "crop", "crop", { mode: "rect", only: "crop" }], ["Circle Crop", "radio_button_unchecked", "crop", { mode: "circle", only: "crop" }], ["Freehand Crop", "lasso_select", "crop", { mode: "freehand", only: "crop" }], ["Rotate & Flip", "rotate_right", "crop", { only: "rf" }], ["Image Splitter", "grid_view", "split"], ["Add Name & Date", "calendar_today", "edit", { focus: "namedate" }], ["Add Watermark", "branding_watermark", "wm"], ["Remove Watermark", "ink_eraser", "rmwm"], ["Blur Background", "blur_on", "edit", { focus: "blurbg" }], ["Add Border", "border_outer", "edit", { focus: "border" }], ["Blur Image", "blur_circular", "edit", { focus: "blur" }], ["Image Contrast", "contrast", "edit", { focus: "contrast" }], ["Add Text to Image", "text_fields", "edit", { focus: "text" }]]],
   ["g-conv", "Format Conversions", [["Image to PDF", "picture_as_pdf", "convert", { fmt: "pdf" }], ["Image to JPG", "swap_horiz", "convert", { fmt: "jpg" }], ["Image to PNG", "swap_horiz", "convert", { fmt: "png" }], ["Image to WebP", "photo_library", "convert", { fmt: "webp" }], ["Image to Text (OCR)", "document_scanner", "ocr"]]],
-  ["g-create", "Join & Create", [["Join Images", "view_column", "merge", { dir: "horizontal" }], ["Photo & Signature", "draw", "merge", { dir: "vertical" }], ["Signature Maker", "ink_pen", "create", { mode: "signature" }], ["Text to Handwriting", "edit_note", "create", { mode: "handwriting" }], ["LaTeX to Image", "functions", "create", { mode: "latex" }]]],
+  ["g-create", "Join & Create", [["Join Images", "view_column", "merge", { dir: "horizontal" }], ["Merge Photo & Signature", "draw", "phsig"], ["Signature Maker", "ink_pen", "create", { mode: "signature" }], ["Text to Handwriting", "edit_note", "create", { mode: "handwriting" }], ["LaTeX to Image", "functions", "create", { mode: "latex" }]]],
   ["g-pdf", "PDF Tools", [["Compress PDF", "compress", "pdf", { mode: "compress", kb: 300 }], ["Increase PDF Size", "expand", "pdf", { mode: "increase", kb: 500 }], ["Merge PDF", "merge_type", "pdf", { mode: "merge" }], ["Split PDF", "call_split", "pdf", { mode: "split" }], ["Multiple Pages per Sheet", "dashboard", "pdf", { mode: "nup" }], ["PDF to Images", "photo_library", "pdf", { mode: "toimg" }]]]
 ];
 const ITEMS = [];
@@ -2181,12 +2319,13 @@ function applyToolUI(tab, o) {
     const N = {
       compress: ["Compress PDF", "Reduce your PDF to the size you need, in KB.", "Compress PDF"],
       increase: ["Increase PDF Size", "Make your PDF bigger to an exact size, in KB, MB or GB.", "Increase PDF Size"],
-      merge: ["Merge PDF", "Select two or more PDFs and join them into one file.", "Merge PDF"],
-      split: ["Split PDF", "Get every page of your PDF as a separate file.", "Split PDF"],
+      merge: ["Merge PDF", "Select PDF 1 and PDF 2. They are joined into one PDF, PDF 1 first.", "Merge PDF"],
+      split: ["Split PDF", "Cut one PDF into two PDFs: in half, odd/even pages, or pages you choose.", "Split PDF"],
       nup: ["Multiple Pages per Sheet", "Put two PDF pages on one landscape sheet.", "Create Sheets"],
       toimg: ["PDF to Images", "Turn every PDF page into a picture.", "Convert to Images"]
     };
     T(N[m][0], N[m][1]); $("pdf-go").textContent = N[m][2];
+    if (window.pdfUiSync) pdfUiSync(m);
   }
   if (tab === "crop") {
     cropOnly = o.only || null;
@@ -2335,29 +2474,37 @@ function applyToolUI(tab, o) {
   const copy = c => { const n = cv(c.width, c.height); n.getContext("2d").drawImage(c, 0, 0); return n; };
   const say = t => { if ($("rm-msg")) $("rm-msg").textContent = t; };
 
-  const AI_MODEL_URL = "./models/lama_fp32.onnx";
+  const AI_MODEL_URLS = ["./models/lama_fp32.onnx", "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"];
   const AI_SIZE = 512;
-  const rm = { base: null, orig: null, mask: null, hist: [], drag: null, raf: 0, session: null, loadingModel: false, aiFailed: false, done: false, painted: false };
+  const rm = { redo: [], base: null, orig: null, mask: null, hist: [], drag: null, raf: 0, session: null, loadingModel: false, aiFailed: false, done: false, painted: false };
   const rc = $("rmCanvas");
   const mainBtn = () => { $("rm-main").textContent = rm.done ? "Download Image" : "Remove Watermark"; };
 
+  async function fetchModel(u) {
+    try {
+      if (window.caches) {
+        const c = await caches.open("lama-onnx"); let r = await c.match(u);
+        if (!r) { r = await fetch(u); if (!r.ok) throw new Error(r.status); say("Downloading the AI model (about 200 MB, only the first time)…"); try { await c.put(u, r.clone()); } catch (e) {} }
+        return new Uint8Array(await r.arrayBuffer());
+      }
+      const r = await fetch(u); if (!r.ok) throw new Error(r.status); return new Uint8Array(await r.arrayBuffer());
+    } catch (e) { return null; }
+  }
   async function loadAIModel() {
     if (rm.session) return rm.session;
-    if (rm.aiFailed || typeof ort === "undefined" || !AI_MODEL_URL) return null;
-    if (rm.loadingModel) return null;
+    if (rm.aiFailed || typeof ort === "undefined" || rm.loadingModel) return null;
+    rm.loadingModel = true;
     try {
-      rm.loadingModel = true;
-      say("Loading AI inpainting model…");
-      rm.session = await ort.InferenceSession.create(AI_MODEL_URL, { executionProviders: ["wasm"] });
-      return rm.session;
-    } catch (err) {
-      console.warn("AI model not available, using fallback inpainting:", err);
-      rm.aiFailed = true;
-      return null;
+      ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/";
+      say("Loading AI model…");
+      for (const u of AI_MODEL_URLS) {
+        const data = await fetchModel(u); if (!data) continue;
+        try { rm.session = await ort.InferenceSession.create(data, { executionProviders: ["wasm"] }); return rm.session; } catch (e) { console.warn("model failed", u, e); }
+      }
+      rm.aiFailed = true; return null;
     } finally { rm.loadingModel = false; }
   }
 
-  // LaMa format: image [1,3,H,W] in 0..1, mask [1,1,H,W] in 0 or 1
   async function aiInpaintCrop(cropCanvas, cropMaskCanvas) {
     const session = await loadAIModel();
     if (!session) return null;
@@ -2378,9 +2525,10 @@ function applyToolUI(tab, o) {
     });
     const o = results[Object.keys(results)[0]].data;
     const outCanvas = cv(S, S), ox = outCanvas.getContext("2d"), outImg = ox.createImageData(S, S);
+    let omax = 0; for (let i = 0; i < 3 * N; i++) if (o[i] > omax) omax = o[i];
+    const scale = omax <= 1.5 ? 255 : 1; // model output is 0..1 or 0..255
     for (let i = 0; i < N; i++) {
       const r = o[i], g = o[N + i], b = o[2 * N + i];
-      const scale = Math.max(r, g, b) <= 1.5 ? 255 : 1; // some models output 0..1, others 0..255
       outImg.data[i * 4] = Math.max(0, Math.min(255, Math.round(r * scale)));
       outImg.data[i * 4 + 1] = Math.max(0, Math.min(255, Math.round(g * scale)));
       outImg.data[i * 4 + 2] = Math.max(0, Math.min(255, Math.round(b * scale)));
@@ -2423,8 +2571,64 @@ function applyToolUI(tab, o) {
     }
     return F;
   }
+  // Exemplar (patch-based) fill: copies real texture from nearby clean areas, so the result is not a blur
+  function patchFill(d, mk, w, h) {
+    const N = w * h, F = pyramidFill(d, mk, w, h, 24);
+    let masked = 0; for (let i = 0; i < N; i++) if (mk[i]) masked++;
+    if (!masked) return F;
+    const col = new Float32Array(N * 3), have = new Uint8Array(N), kn = [];
+    for (let i = 0; i < N; i++) {
+      if (!mk[i]) { col[i * 3] = d[i * 4]; col[i * 3 + 1] = d[i * 4 + 1]; col[i * 3 + 2] = d[i * 4 + 2]; have[i] = 1; kn.push(i); }
+      else { col[i * 3] = F[i * 3]; col[i * 3 + 1] = F[i * 3 + 1]; col[i * 3 + 2] = F[i * 3 + 2]; }
+    }
+    if (kn.length < 80 || masked > 140000) return F;
+    const dist = new Int32Array(N).fill(-1), q = [], order = [];
+    for (let i = 0; i < N; i++) if (!mk[i]) { dist[i] = 0; q.push(i); }
+    for (let qi = 0; qi < q.length; qi++) {
+      const i = q[qi], x = i % w, y = (i / w) | 0;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const xx = x + a, yy = y + b; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const j = yy * w + xx; if (dist[j] < 0) { dist[j] = dist[i] + 1; q.push(j); order.push(j); }
+      }
+    }
+    const R = 2, src = new Int32Array(N).fill(-1), nc = masked > 50000 ? 18 : 34;
+    const cost = (p, s) => {
+      const px = p % w, py = (p / w) | 0, sx = s % w, sy = (s / w) | 0; let c = 0;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+        const ax = px + dx, ay = py + dy, bx = sx + dx, by = sy + dy;
+        if (ax < 0 || ay < 0 || ax >= w || ay >= h) continue;
+        if (bx < 0 || by < 0 || bx >= w || by >= h) return 1e18;
+        const a = ay * w + ax, b = by * w + bx; if (mk[b]) return 1e18;
+        const wt = have[a] ? 1 : 0.2;
+        for (let k = 0; k < 3; k++) { const e = col[a * 3 + k] - col[b * 3 + k]; c += wt * e * e; }
+      }
+      return c;
+    };
+    for (let pass = 0; pass < 2; pass++) {
+      for (let oi = 0; oi < order.length; oi++) {
+        const p = pass ? order[order.length - 1 - oi] : order[oi], px = p % w, py = (p / w) | 0;
+        let best = src[p], bc = best >= 0 ? cost(p, best) : 1e19;
+        const tryS = s => { if (s < 0 || s >= N || mk[s]) return; const c = cost(p, s); if (c < bc) { bc = c; best = s; } };
+        for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const nx = px + a, ny = py + b; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const n = ny * w + nx, s = src[n]; if (s < 0) continue;
+          const sx = (s % w) - a, sy = ((s / w) | 0) - b; if (sx >= 0 && sy >= 0 && sx < w && sy < h) tryS(sy * w + sx);
+        }
+        for (let t = 0; t < nc; t++) {
+          if (t % 2) tryS(kn[(Math.random() * kn.length) | 0]);
+          else { const sx = px + ((Math.random() * 2 - 1) * 70) | 0, sy = py + ((Math.random() * 2 - 1) * 70) | 0; if (sx >= 0 && sy >= 0 && sx < w && sy < h) tryS(sy * w + sx); }
+        }
+        if (best >= 0) { src[p] = best; col[p * 3] = col[best * 3]; col[p * 3 + 1] = col[best * 3 + 1]; col[p * 3 + 2] = col[best * 3 + 2]; }
+        have[p] = 1;
+      }
+    }
+    const out = new Float32Array(N * 3);
+    for (let i = 0; i < N * 3; i++) out[i] = F[i];
+    for (let i = 0; i < N; i++) if (mk[i] && src[i] >= 0) for (let k = 0; k < 3; k++) out[i * 3 + k] = col[i * 3 + k] * 0.8 + F[i * 3 + k] * 0.2;
+    return out;
+  }
   function cleanInpaintFallback(d, mk, w, h, style) {
-    const F = pyramidFill(d, mk, w, h, style === "smooth" ? 50 : 32);
+    const F = style === "smooth" ? pyramidFill(d, mk, w, h, 50) : patchFill(d, mk, w, h);
     for (let i = 0; i < w * h; i++) {
       if (!mk[i]) continue;
       d[i * 4] = Math.round(F[i * 3]); d[i * 4 + 1] = Math.round(F[i * 3 + 1]); d[i * 4 + 2] = Math.round(F[i * 3 + 2]); d[i * 4 + 3] = 255;
@@ -2435,7 +2639,7 @@ function applyToolUI(tab, o) {
     const img = await loadImageFromFile(files[0]), k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
     rm.base = cv(img.naturalWidth * k, img.naturalHeight * k);
     rm.base.getContext("2d").drawImage(img, 0, 0, rm.base.width, rm.base.height);
-    rm.orig = copy(rm.base); rm.mask = cv(rm.base.width, rm.base.height); rm.hist = []; rm.done = false; rm.painted = false; mainBtn(); say(""); view();
+    $("rm-work").hidden = false; rm.orig = copy(rm.base); rm.mask = cv(rm.base.width, rm.base.height); rm.hist = []; rm.done = false; rm.painted = false; mainBtn(); say(""); view();
   });
 
   function view() {
@@ -2471,7 +2675,9 @@ function applyToolUI(tab, o) {
   const end = () => {
     const d = rm.drag; if (!d) return;
     if (d.m === "rect" && d.rect) { const x = rm.mask.getContext("2d"); x.fillStyle = "#ff2d2d"; x.fillRect(d.rect.x, d.rect.y, d.rect.w, d.rect.h); rm.painted = true; rm.done = false; mainBtn(); }
+    const auto = d.m === "brush" && rm.painted && $("rm-auto") && $("rm-auto").checked;
     rm.drag = null; view();
+    if (auto) setTimeout(() => window.rmApply(), 30);
   };
   rc.addEventListener("pointerup", end); rc.addEventListener("pointercancel", end);
   $("rm-size").addEventListener("input", () => { $("rm-szV").textContent = $("rm-size").value; });
@@ -2484,7 +2690,7 @@ function applyToolUI(tab, o) {
     view(); say("Expanded mask edge cleanly.");
   };
 
-  window.rmApply = async () => {
+  window.rmApplyCore = async () => {
     if (!rm.base) return say("Choose a photo first.");
     const W = rm.base.width, H = rm.base.height, md = rm.mask.getContext("2d").getImageData(0, 0, W, H).data;
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -2492,13 +2698,15 @@ function applyToolUI(tab, o) {
     if (x1 < 0) return say("Paint or drag a box over the watermark first, then press Remove Watermark.");
 
     say("Removing watermark with AI…");
-    rm.hist.push(copy(rm.base)); if (rm.hist.length > 8) rm.hist.shift();
-    const P = 48;
+    rm.hist.push(copy(rm.base)); if (rm.hist.length > 8) rm.hist.shift(); rm.redo = [];
+    const P = 56;
     x0 = Math.max(0, x0 - P); y0 = Math.max(0, y0 - P); x1 = Math.min(W - 1, x1 + P); y1 = Math.min(H - 1, y1 + P);
+    { const side = Math.max(x1 - x0 + 1, y1 - y0 + 1); if (side <= Math.min(W, H)) { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; x0 = Math.round(Math.max(0, Math.min(W - side, cx - side / 2))); y0 = Math.round(Math.max(0, Math.min(H - side, cy - side / 2))); x1 = x0 + side - 1; y1 = y0 + side - 1; } }
     const w = x1 - x0 + 1, h = y1 - y0 + 1;
     const cropImg = cv(w, h), cropMsk = cv(w, h);
     cropImg.getContext("2d").drawImage(rm.base, x0, y0, w, h, 0, 0, w, h);
     cropMsk.getContext("2d").drawImage(rm.mask, x0, y0, w, h, 0, 0, w, h);
+    { const t = copy(cropMsk), cx = cropMsk.getContext("2d"); for (let a = 0; a < 8; a++) cx.drawImage(t, Math.round(Math.cos(a * 0.785) * 3), Math.round(Math.sin(a * 0.785) * 3)); }
     const mData = cropMsk.getContext("2d").getImageData(0, 0, w, h).data;
 
     let aiCanvas = null;
@@ -2524,11 +2732,14 @@ function applyToolUI(tab, o) {
     rm.mask.getContext("2d").clearRect(0, 0, W, H); rm.painted = false; rm.done = true; mainBtn(); view();
   };
 
+  window.rmApply = async () => { if (rm.busy) return; rm.busy = true; try { await window.rmApplyCore(); } finally { rm.busy = false; } };
+  window.rmRedo = () => { if (!rm.redo.length) return say("Nothing to redo."); rm.hist.push(rm.base); rm.base = rm.redo.pop(); rm.done = true; mainBtn(); view(); say(""); };
   window.rmUndo = () => {
     if (rm.painted) { rm.mask.getContext("2d").clearRect(0, 0, rm.mask.width, rm.mask.height); rm.painted = false; view(); say(""); return; }
     if (!rm.hist.length) return say("Nothing to undo.");
-    rm.base = rm.hist.pop(); rm.done = false; mainBtn(); view(); say("");
+    rm.redo.push(rm.base); rm.base = rm.hist.pop(); rm.done = false; mainBtn(); view(); say("");
   };
+  window.__rm = rm; window.rmView = view;
   window.rmMain = () => (rm.done ? window.rmDownload() : window.rmApply());
   window.rmClearSel = () => { if (!rm.mask) return; rm.mask.getContext("2d").clearRect(0, 0, rm.mask.width, rm.mask.height); view(); };
   window.rmReset = () => { if (!rm.orig) return; rm.base = copy(rm.orig); rm.mask.getContext("2d").clearRect(0, 0, rm.mask.width, rm.mask.height); rm.hist = []; view(); say(""); };
@@ -2561,15 +2772,124 @@ renderDir();
 <script>
 (()=>{
 const $=id=>document.getElementById(id), c=$("so-c"), x=c.getContext("2d");
-const T={wa:["WhatsApp DP",1080,1080],ig:["Instagram DP",1080,1080],fb:["Facebook DP",1080,1080],yt:["YouTube Banner",2560,1440],li:["LinkedIn Banner",1584,396]};
-let k="wa",img=null,s=1,min=1,max=1,dx=0,dy=0;
+const T={wa:["WhatsApp DP",1080,1080],yt:["YouTube Banner",2560,1440],li:["LinkedIn Banner",1584,396]};
+let k="wa",img=null,tpl=null,rk=null,s=1,min=1,max=1,dx=0,dy=0;
 c.gmove=(mx,my)=>{const r=c.width/c.clientWidth;dx+=mx*r;dy+=my*r;draw();};
 titles.social=["Social Media","Crop your photo to the right shape."];
-DIR.splice(Math.max(0,DIR.findIndex(g=>/photo.*background/i.test(g[1])))+1,0,["g-social","Social Media",Object.entries(T).map(([key,t])=>[t[0],key=="yt"||key=="li"?"panorama":"account_circle","social",{k:key}])]);
+DIR.splice(Math.max(0,DIR.findIndex(g=>/photo.*background/i.test(g[1])))+1,0,["g-social","Social Media",(()=>{const a=Object.entries(T).map(([key,t])=>[t[0],key=="yt"||key=="li"?"panorama":"account_circle","social",{k:key}]);a.splice(1,0,["Instagram Post","view_carousel","igpost"]);return a;})()]);
 renderDir();
+/* ===== Banner templates (YouTube + LinkedIn) ===== */
+const FS='"Segoe UI","Helvetica Neue",Arial,sans-serif',FR='Georgia,"Times New Roman",serif';
+const lg=(g,a,b,c,d,st)=>{const r=g.createLinearGradient(a,b,c,d);st.forEach((s,i)=>r.addColorStop(i/(st.length-1),s));return r;};
+const gold=(g,W)=>lg(g,0,0,W,0,["#a87522","#f1c96a","#b8832c","#f7dd8a","#a87522"]);
+const poly=(g,p,f)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fillStyle=f;g.fill();};
+const rr=(g,X,Y,w,h,r)=>{g.beginPath();g.roundRect?g.roundRect(X,Y,w,h,r):g.rect(X,Y,w,h);};
+const line=(g,a,b,c,d,col,lw)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.strokeStyle=col;g.lineWidth=lw;g.stroke();};
+const txt=(g,s,px,X,Y,col,o={})=>{g.save();g.textAlign=o.a||"center";g.textBaseline="middle";let p=px;const f=()=>g.font=(o.i?"italic ":"")+(o.w||700)+" "+p+"px "+(o.f||FS);if("letterSpacing"in g)g.letterSpacing=(o.ls||0)+"px";f();if(o.mw)while(g.measureText(s).width>o.mw&&p>12){p-=2;f();}g.fillStyle=col;g.fillText(s,X,Y);const w=g.measureText(s).width;g.restore();return w;};
+const YT=[
+{n:"Neon Stripes",d:(g,W,H,v)=>{g.fillStyle="#050505";g.fillRect(0,0,W,H);
+ poly(g,[[0,300],[1500,300],[1580,360],[0,360]],"#f2d21b");poly(g,[[0,380],[1300,380],[1380,440],[0,440]],"#7a1cff");
+ poly(g,[[W,1140],[W-1500,1140],[W-1580,1080],[W,1080]],"#f2d21b");poly(g,[[W,1060],[W-1300,1060],[W-1380,1000],[W,1000]],"#7a1cff");
+ txt(g,v[0].toUpperCase(),130,W/2,690,"#fff",{w:900,i:1,mw:1450});txt(g,v[1],46,W/2,830,"#c9c9d6",{w:500,mw:1450});}},
+{n:"Starry Night",d:(g,W,H,v)=>{g.fillStyle="#141414";g.fillRect(0,0,W,H);let sd=7;const r=()=>(sd=sd*16807%2147483647)/2147483647;
+ for(let i=0;i<160;i++){g.fillStyle="rgba(255,255,255,"+(.2+r()*.6)+")";g.beginPath();g.arc(r()*W,r()*H,1+r()*3.5,0,7);g.fill();}
+ g.save();g.font="900 110px "+FS;const w=Math.min(1500,g.measureText(v[0]).width+120);g.restore();
+ g.save();g.translate(W/2,700);g.rotate(-.025);g.fillStyle="#f5d33a";rr(g,-w/2,-80,w,160,30);g.fill();g.restore();
+ txt(g,v[0],110,W/2,700,"#141414",{w:900,mw:1400});txt(g,v[1],46,W/2,850,"#cfcfcf",{w:400,mw:1450});}},
+{n:"Tech Green",d:(g,W,H,v)=>{g.fillStyle="#171717";g.fillRect(0,0,W,H);g.fillStyle="#222";
+ [[250,250,380],[W-250,H-250,380],[W-500,300,200]].forEach(c=>{g.beginPath();g.arc(c[0],c[1],c[2],0,7);g.fill();});
+ g.strokeStyle="#7cff2b";g.lineWidth=5;[[W-330,720],[W-210,720]].forEach(c=>{g.beginPath();g.arc(c[0],c[1],42,0,7);g.stroke();});
+ txt(g,v[0].toUpperCase(),112,W/2-80,690,"#7cff2b",{w:900,mw:1350});txt(g,v[1],44,W/2-80,810,"#a3a3a3",{w:500,mw:1350});}},
+{n:"Pop Gradient",d:(g,W,H,v)=>{g.fillStyle=lg(g,0,0,W,H,["#f0309a","#7b1fd1","#2f6bff"]);g.fillRect(0,0,W,H);
+ g.fillStyle="rgba(255,255,255,.12)";g.beginPath();g.arc(W*.28,H*.5,520,0,7);g.fill();g.fillStyle="rgba(120,200,255,.25)";g.beginPath();g.arc(W*.75,H*.45,420,0,7);g.fill();
+ txt(g,v[0],118,W/2,680,"#fff",{w:800,mw:1400});
+ g.save();g.font="600 44px "+FS;const w=Math.min(1450,g.measureText(v[1]).width+110);g.restore();g.fillStyle="rgba(255,255,255,.24)";rr(g,W/2-w/2,775,w,92,46);g.fill();txt(g,v[1],44,W/2,821,"#fff",{w:600,mw:1350});}},
+{n:"Violet Split",d:(g,W,H,v)=>{g.fillStyle="#0e1517";g.fillRect(0,0,W,H);
+ poly(g,[[0,0],[1400,0],[0,950]],"#5b14c8");poly(g,[[W,H],[W-1400,H],[W,490]],"#4310a0");
+ txt(g,v[0].toUpperCase(),112,W/2,690,"#37f08f",{w:900,mw:1400});txt(g,v[1],44,W/2,810,"#e8e8ee",{w:500,mw:1400});}},
+{n:"Mint Wave",d:(g,W,H,v)=>{g.fillStyle=lg(g,0,0,W,H,["#00c389","#14a8c8","#1a7bff"]);g.fillRect(0,0,W,H);
+ g.save();g.rotate(-.5);g.fillStyle="rgba(255,255,255,.16)";[[-200,150],[100,420],[1700,-100],[2100,200]].forEach(c=>{rr(g,c[0],c[1]+500,900,120,60);g.fill();});g.restore();
+ txt(g,v[0],136,W/2,690,"#fff",{w:900,i:1,mw:1400});txt(g,v[1],46,W/2,830,"#eaffff",{w:600,mw:1400});}},
+{n:"Peach Serif",d:(g,W,H,v)=>{g.fillStyle="#fbeee9";g.fillRect(0,0,W,H);g.fillStyle="#f6d6cd";g.beginPath();g.arc(300,300,420,0,7);g.fill();g.beginPath();g.arc(W-250,H-250,360,0,7);g.fill();
+ g.fillStyle="#f1b4a6";g.fillRect(420,610,W-840,190);line(g,330,300,330,H-300,"#7a5a55",3);
+ txt(g,v[0],118,W/2,705,"#3a2a28",{w:400,f:FR,mw:1500});txt(g,v[1],40,W/2,880,"#7a5a55",{w:400,f:FR,mw:1500});}},
+{n:"Clean Blue",d:(g,W,H,v)=>{g.fillStyle="#0a6ebd";g.fillRect(0,0,W,H);
+ line(g,W/2-420,610,W/2+420,610,"rgba(255,255,255,.6)",3);line(g,W/2-420,830,W/2+420,830,"rgba(255,255,255,.6)",3);
+ txt(g,v[0].toUpperCase(),96,W/2,705,"#fff",{w:700,ls:10,mw:1400});txt(g,v[1],38,W/2,770,"#cfe6f7",{w:400,ls:3,mw:1400});}}
+];
+const dk=(g,W,H,a,b)=>{g.fillStyle=lg(g,0,0,W,H,[a||"#0b0b0b",b||"#161616"]);g.fillRect(0,0,W,H);};
+const LI=[
+{n:"Geometric Lines",grp:"Dark",d:(g,W,H,v)=>{dk(g,W,H);g.strokeStyle="#6d6d6d";g.lineWidth=2;
+ [[[40,H],[190,200],[340,H]],[[230,H],[380,250],[530,H]],[[W-40,0],[W-190,196],[W-340,0]],[[W-230,0],[W-380,150],[W-530,0]]].forEach(t=>{g.beginPath();t.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();});
+ txt(g,v[0].toUpperCase(),62,W/2,150,"#fff",{w:300,ls:16,mw:900});const w=txt(g,v[1].toUpperCase(),17,W/2,230,"#ddd",{w:400,ls:6,mw:560});g.strokeStyle="#aaa";g.lineWidth=1.5;g.strokeRect(W/2-Math.max(w,260)/2-24,210,Math.max(w,260)+48,40);txt(g,v[2],15,W/2,295,"#8d8d8d",{w:400,ls:2,mw:800});}},
+{n:"Halftone Dots",grp:"Dark",d:(g,W,H,v)=>{dk(g,W,H,"#080808","#0e0e0e");g.fillStyle="#e4e4e4";
+ for(let i=0;i<24;i++)for(let j=0;j<9;j++){const r=Math.max(0,(1-i/24)*12-Math.abs(j-4)*.5);if(r>.8){g.beginPath();g.arc(30+i*32,30+j*42,r,0,7);g.fill();}}
+ txt(g,v[0],60,860,150,"#fff",{w:800,a:"left",mw:640});txt(g,v[1],28,860,208,"#fff",{w:700,a:"left",mw:640});txt(g,v[2],20,860,262,"#bdbdbd",{w:400,a:"left",mw:640});}},
+{n:"Dotted Ring",grp:"Dark",d:(g,W,H,v)=>{dk(g,W,H,"#0b1017","#04060a");
+ for(let r=60;r<=190;r+=26){const n=Math.round(r*.9);for(let i=0;i<n;i++){const a=i/n*6.283;g.fillStyle="rgba(255,255,255,"+(.15+(r-60)/190*.6)+")";g.beginPath();g.arc(1330+Math.cos(a)*r*1.1,200+Math.sin(a)*r,1.8+(r-60)/70,0,7);g.fill();}}
+ txt(g,v[0],58,460,150,"#e8e8e8",{w:800,a:"left",mw:780});txt(g,v[1],28,460,206,"#fff",{w:600,a:"left",mw:780});txt(g,v[2],20,460,258,"#9aa",{w:400,a:"left",mw:780});}},
+{n:"Shapes & Pill",grp:"Dark",d:(g,W,H,v)=>{dk(g,W,H,"#0a0a0a","#101010");
+ g.fillStyle="#7a7a7a";g.beginPath();g.moveTo(60,H);g.arc(60,H,230,-1.5708,0);g.closePath();g.fill();g.strokeStyle="#fff";g.lineWidth=3;g.beginPath();g.arc(60,H,260,-1.5708,0);g.stroke();
+ g.fillStyle="#f2f2f2";g.beginPath();g.moveTo(W-30,0);g.arc(W-30,0,220,1.5708,3.1416);g.closePath();g.fill();
+ g.fillStyle="#4a4a4a";rr(g,W/2-300,110,600,176,88);g.fill();
+ txt(g,v[0].toUpperCase(),42,W/2,175,"#fff",{w:300,ls:10,mw:480});txt(g,v[1].toUpperCase(),17,W/2,230,"#bbb",{w:400,ls:6,mw:480});}},
+{n:"Framed Name",grp:"Dark",d:(g,W,H,v)=>{dk(g,W,H,"#0d0d0d","#222");
+ for(let i=0;i<9;i++)line(g,W-60-i*34,H,W-20-i*34,H-70,"rgba(255,255,255,.55)",6);
+ g.strokeStyle="#cfcfcf";g.lineWidth=2;g.strokeRect(W/2-420,80,840,150);
+ txt(g,v[0].toUpperCase(),54,W/2,155,"#fff",{w:300,ls:12,mw:760});txt(g,v[1].toUpperCase(),20,W/2,272,"#ccc",{w:400,ls:8,mw:760});txt(g,v[2],16,W/2,330,"#888",{w:400,ls:2,mw:760});}},
+{n:"Marble Band",grp:"Dark",d:(g,W,H,v)=>{dk(g,W,H,"#0a0a0a","#242424");g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=1.5;
+ [[0,60,500,120,900,30,W,110],[0,330,400,260,1000,340,W,250]].forEach(c=>{g.beginPath();g.moveTo(c[0],c[1]);g.bezierCurveTo(c[2],c[3],c[4],c[5],c[6],c[7]);g.stroke();});
+ g.fillStyle="rgba(255,255,255,.13)";g.fillRect(0,120,W,170);
+ txt(g,v[0].toUpperCase(),54,W-80,175,"#fff",{w:800,a:"right",mw:900});txt(g,v[1],22,W-80,238,"#cfcfcf",{w:400,a:"right",mw:900});}},
+{n:"Teal & Gold Diagonal",grp:"White premium",d:(g,W,H,v)=>{g.fillStyle="#fff";g.fillRect(0,0,W,H);const yl=70,yr=128,G=gold(g,W);
+ poly(g,[[0,0],[W,0],[W,yr],[0,yl]],lg(g,0,0,W,H,["#0d2c3c","#18414f"]));
+ for(let i=0;i<3;i++)line(g,0,yl+4+i*7,W,yr+4+i*7,G,2);
+ poly(g,[[0,yl+26],[W,yr+26],[W,yr+80],[0,yl+58]],lg(g,0,yl,0,yr+80,["#a87522","#f1c96a","#b8832c"]));
+ txt(g,v[0],58,440,225,"#0f2f3d",{w:800,a:"left",mw:1000});txt(g,v[1],27,440,282,"#a87522",{w:600,a:"left",mw:1000});line(g,440,312,640,312,G,3);txt(g,v[2],19,440,342,"#55666d",{w:400,a:"left",mw:1000});}},
+{n:"Gold Frame",grp:"White premium",d:(g,W,H,v)=>{g.fillStyle="#fff";g.fillRect(0,0,W,H);const G=gold(g,W);g.strokeStyle=G;g.lineWidth=4;g.strokeRect(20,20,W-40,H-40);g.lineWidth=1.5;g.strokeRect(36,36,W-72,H-72);
+ txt(g,v[0],62,W/2+60,145,"#12263a",{w:400,f:FR,ls:3,mw:1000});line(g,W/2-100,205,W/2+100,205,G,2);g.save();g.translate(W/2+60,205);g.rotate(.785);g.fillStyle=G;g.fillRect(-7,-7,14,14);g.restore();
+ txt(g,v[1].toUpperCase(),23,W/2+60,252,"#a87522",{w:600,ls:8,mw:1000});txt(g,v[2],18,W/2+60,307,"#667",{w:400,mw:1000});}},
+{n:"Navy Corner",grp:"White premium",d:(g,W,H,v)=>{g.fillStyle="#fff";g.fillRect(0,0,W,H);const G=gold(g,W);
+ poly(g,[[1130,0],[1152,0],[952,H],[930,H]],lg(g,0,0,0,H,["#a87522","#f1c96a","#b8832c"]));
+ poly(g,[[1176,0],[W,0],[W,H],[978,H]],lg(g,1000,0,W,H,["#0d2c3c","#18414f"]));
+ g.strokeStyle=G;g.lineWidth=3;g.beginPath();g.arc(1390,198,150,0,7);g.stroke();
+ txt(g,v[0],56,440,170,"#0f2f3d",{w:800,a:"left",mw:640});txt(g,v[1],26,440,228,"#a87522",{w:600,a:"left",mw:640});line(g,440,262,600,262,G,3);
+ txt(g,v[2],19,1330,198,"#fff",{w:400,mw:230});}},
+{n:"Emerald Waves",grp:"White premium",d:(g,W,H,v)=>{g.fillStyle="#fff";g.fillRect(0,0,W,H);const G=gold(g,W);
+ g.beginPath();g.moveTo(0,0);g.lineTo(W,0);g.lineTo(W,60);g.bezierCurveTo(W*.7,160,W*.35,-20,0,95);g.closePath();g.fillStyle=lg(g,0,0,W,0,["#0b3b32","#13806b"]);g.fill();
+ g.beginPath();g.moveTo(W,76);g.bezierCurveTo(W*.7,176,W*.35,-4,0,111);g.strokeStyle=G;g.lineWidth=3;g.stroke();
+ g.fillStyle=lg(g,0,0,W,0,["#13806b","#0b3b32"]);g.fillRect(0,H-16,W,16);line(g,0,H-22,W,H-22,G,3);
+ txt(g,v[0],58,440,190,"#0b3b32",{w:400,f:FR,a:"left",mw:1000});txt(g,v[1],26,440,248,"#a87522",{w:600,a:"left",mw:1000});txt(g,v[2],19,440,300,"#5d6b68",{w:400,a:"left",mw:1000});}},
+{n:"Gold Base Band",grp:"White premium",d:(g,W,H,v)=>{g.fillStyle="#fff";g.fillRect(0,0,W,H);const G=gold(g,W);
+ poly(g,[[0,H-112],[W,H-56],[W,H],[0,H]],lg(g,0,0,W,H,["#0d2c3c","#18414f"]));
+ poly(g,[[0,H-150],[W,H-94],[W,H-62],[0,H-120]],lg(g,0,H-150,0,H,["#a87522","#f1c96a","#b8832c"]));
+ line(g,0,H-158,W,H-102,G,2);
+ txt(g,v[0],58,440,100,"#0f2f3d",{w:800,a:"left",mw:1000});txt(g,v[1],27,440,158,"#a87522",{w:600,a:"left",mw:1000});txt(g,v[2],19,440,205,"#55666d",{w:400,a:"left",mw:1000});}}
+];
+const TPL={yt:YT,li:LI};
+const DEF={yt:["Your Channel Name","Tagline · New videos every Friday",""],li:["Your Name","Your Job Title","www.yourwebsite.com"]};
+const LAB={yt:["Channel name","Tagline",""],li:["Name","Job title","Website / tagline"]};
+
+const vals=()=>[0,1,2].map(i=>$("tf-"+i).value);
+function syncTpl(){document.querySelectorAll("#tpl-grid .tpl-b").forEach(b=>b.classList.toggle("on",!!tpl&&b._t===tpl));$("tpl-fields").hidden=!tpl;}
+function buildTpl(){
+  const box=$("tpl-box"),grid=$("tpl-grid"),L=TPL[k];grid.innerHTML="";box.hidden=!L;if(!L)return;
+  const d=DEF[k],lab=LAB[k];for(let i=0;i<3;i++){$("tf-"+i).value=d[i];$("tf-l"+i).textContent=lab[i];}$("tf-w2").hidden=!lab[2];
+  const [,W,H]=T[k];
+  let row=null,grp=null;
+  L.forEach(t=>{
+    if(t.grp&&t.grp!==grp){grp=t.grp;const h=document.createElement("div");h.className="tpl-g";h.textContent=grp;grid.appendChild(h);row=null;}
+    if(!row){row=document.createElement("div");row.className="row";grid.appendChild(row);}
+    const th=document.createElement("canvas");th.width=720;th.height=Math.round(720*H/W);const tg=th.getContext("2d");tg.imageSmoothingQuality="high";tg.scale(720/W,720/W);t.d(tg,W,H,d);
+    const b=document.createElement("button");b.type="button";b.className="tpl-b";b._t=t;b.appendChild(th);b.title=t.n;b.setAttribute("aria-label",t.n);
+    b.onclick=()=>{tpl=t;ui();$("so-c").scrollIntoView({block:"nearest",behavior:"smooth"});};row.appendChild(b);
+  });
+  syncTpl();
+}
 function draw(guides=true){
   const [,W,H]=T[k];
   x.fillStyle=$("so-bg").value;x.fillRect(0,0,W,H);
+  if(tpl){tpl.d(x,W,H,vals());if(guides&&k=="yt"){x.save();x.strokeStyle="#ff3b6b";x.lineWidth=W/300;x.setLineDash([W/60,W/90]);x.strokeRect((W-1546)/2,(H-423)/2,1546,423);x.restore();}return;}
   if(!img)return;
   const w=img.naturalWidth*s,h=img.naturalHeight*s;
   x.drawImage(img,(W-w)/2+dx,(H-h)/2+dy,w,h);
@@ -2587,20 +2907,22 @@ function fit(){
 }
 function ui(){
   const [n,W,H]=T[k];c.width=W;c.height=H;
-  c.hidden=$("so-ctl").hidden=!img;
-  $("so-go").textContent=img?"Download":"Choose Photo";
+  c.hidden=!(img||tpl);$("so-ctl").hidden=!img||!!tpl;
+  $("so-go").textContent=(img||tpl)?"Download":"Choose Photo";
   $("heroTitle").textContent=n;$("heroSub").textContent=`${W} × ${H} px. Zoom, move and download.`;
-  if(img){fit();draw();}
+  if(rk!==k){rk=k;buildTpl();}syncTpl();if(img)fit();if(img||tpl)draw();
 }
 function clear(){img=null;$("in-social").value="";$("so-bg").value="#ffffff";ui();}
 const open0=window.openTool;
-window.openTool=(tab,o={})=>{if(tab=="social"&&o.k&&o.k!=k){k=o.k;img=null;$("in-social").value="";$("panel-social").dispatchEvent(new Event("forget"));}open0(tab,o);if(tab=="social")ui();};
-$("in-social").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{img=await loadImageFromFile(f);ui();}catch(err){alert("This photo could not be opened. Try a JPG or PNG.");}};
+window.openTool=(tab,o={})=>{if(tab=="social"&&o.k&&o.k!=k){k=o.k;img=null;tpl=null;$("in-social").value="";$("panel-social").dispatchEvent(new Event("forget"));}open0(tab,o);if(tab=="social")ui();};
+$("in-social").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{img=await loadImageFromFile(f);tpl=null;ui();}catch(err){alert("This photo could not be opened. Try a JPG or PNG.");}};
 $("so-z").oninput=e=>{s=min*Math.pow(max/min,e.target.value/100);draw();};
 $("so-bg").oninput=()=>draw();
+[0,1,2].forEach(i=>$("tf-"+i).oninput=()=>draw());
+$("tpl-none").onclick=()=>{tpl=null;ui();};
 $("so-go").onclick=()=>{
-  if(!img)return $("in-social").click();
-  draw(false);c.toBlob(b=>{saveBlob(b,"dotpixel-"+k+".jpg");draw();},"image/jpeg",.92);
+  if(!img&&!tpl)return $("in-social").click();
+  draw(false);c.toBlob(b=>{saveBlob(b,"dotpixel-"+k+(tpl?"-template":"")+".jpg");draw();},"image/jpeg",.92);
 };
 
 })();
@@ -2684,6 +3006,246 @@ gestures(pc,(x,y)=>{
   set(ox,+ox.value-x/pc.clientWidth*100);set(oy,+oy.value-y/pc.clientHeight*100);
 },r=>set($("pp-z"),$("pp-z").value*r));
 pc.insertAdjacentHTML("afterend",'<p class="pp-touch">Drag to move. Pinch to zoom.</p>');
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+titles.igpost=["Instagram Post Maker","Fit photos to Instagram sizes, or make a seamless swipe carousel."];
+titles.phsig=["Merge Photo and Signature","Put your signature under your photo in one image for forms."];
+/* ---- PDF: two merge slots + split options ---- */
+window.mergeSlots=[null,null];
+[0,1].forEach(i=>{const f=$("ms-f"+i);$("ms-b"+i).onclick=()=>f.click();f.onchange=()=>{const x=f.files[0];if(!x)return;window.mergeSlots[i]=x;$("ms-n"+i).textContent=x.name+" ("+formatBytes(x.size)+")";};});
+window.pdfUiSync=m=>{
+  $("dz-pdf").style.display=m==="merge"?"none":"";$("merge-slots").style.display=m==="merge"?"":"none";
+  $("f-splitmode").style.display=m==="split"?"":"none";
+  $("f-splitpages").style.display=m==="split"&&$("pdf-split").value==="custom"?"":"none";
+  if(m==="merge"&&typeof fileStore!=="undefined"&&fileStore.pdf&&fileStore.pdf[0]&&!window.mergeSlots[0]){window.mergeSlots[0]=fileStore.pdf[0];$("ms-n0").textContent=fileStore.pdf[0].name;}
+};
+$("pdf-split").onchange=()=>pdfUiSync($("pdf-mode").value);
+/* ---- Instagram Post ---- */
+let imgs=[];const cv=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c;};
+const size=()=>$("igp-ratio").value.split("x").map(Number);
+function cover(g,im,X,Y,W,H){const k=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;g.save();g.beginPath();g.rect(X,Y,W,H);g.clip();g.drawImage(im,X+(W-w)/2,Y+(H-h)/2,w,h);g.restore();}
+function contain(g,im,W,H){const k=Math.min(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;g.drawImage(im,(W-w)/2,(H-h)/2,w,h);}
+function back(g,im,W,H){const m=$("igp-bg").value;if(m==="blur"){g.save();g.filter="blur(30px)";cover(g,im,-40,-40,W+80,H+80);g.restore();g.fillStyle="rgba(0,0,0,.15)";g.fillRect(0,0,W,H);}else{g.fillStyle=m==="custom"?$("igp-col").value:m;g.fillRect(0,0,W,H);}}
+function single(im){const [W,H]=size(),c=cv(W,H),g=c.getContext("2d");if($("igp-mode").value==="fill")cover(g,im,0,0,W,H);else{back(g,im,W,H);contain(g,im,W,H);}return c;}
+function strip(){
+  const [W,H]=size(),n=imgs.length,c=cv(W*n,H),g=c.getContext("2d"),ov=W*$("igp-blend").value/100;
+  g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
+  imgs.forEach((im,i)=>{
+    const x0=Math.max(0,i*W-(i?ov/2:0)),x1=Math.min(W*n,(i+1)*W+(i<n-1?ov/2:0)),w=x1-x0,t=cv(w,H),tg=t.getContext("2d");
+    cover(tg,im,0,0,w,H);
+    if(i&&ov>0){tg.globalCompositeOperation="destination-in";const gr=tg.createLinearGradient(0,0,w,0);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(Math.min(1,ov/w),"#000");gr.addColorStop(1,"#000");tg.fillStyle=gr;tg.fillRect(0,0,w,H);}
+    g.drawImage(t,x0,0);
+  });
+  return c;
+}
+function sync(){
+  const m=$("igp-mode").value;
+  $("igp-bgf").style.display=m==="fit"?"":"none";$("igp-colf").style.display=m==="fit"&&$("igp-bg").value==="custom"?"":"none";
+  $("igp-blendf").style.display=m==="seam"?"":"none";$("igp-blv").textContent=$("igp-blend").value;
+  $("igp-hint").textContent=m==="seam"?"Select 2 or more photos in the order you want. They are joined into one wide picture and cut into slides, so it looks like one image when people swipe. Each slide is saved as its own photo to upload in order.":m==="fit"?"The whole photo is kept (nothing is cropped). Empty space is filled with the colour you choose.":"The photo fills the whole post. Edges may be cropped.";
+}
+function draw(){
+  sync();const c=$("igp-c"),g=c.getContext("2d");
+  if(!imgs.length){c.width=540;c.height=300;g.fillStyle="#eee";g.fillRect(0,0,540,300);g.fillStyle="#777";g.font="20px sans-serif";g.textAlign="center";g.fillText("Choose photos to see the preview",270,150);return;}
+  const m=$("igp-mode").value,full=m==="seam"?strip():single(imgs[0]),k=Math.min(1,900/full.width);
+  c.width=Math.round(full.width*k);c.height=Math.round(full.height*k);g.drawImage(full,0,0,c.width,c.height);
+  if(m==="seam"){g.strokeStyle="#ff3b6b";g.setLineDash([8,6]);g.lineWidth=2;const W=c.width/imgs.length;for(let i=1;i<imgs.length;i++){g.beginPath();g.moveTo(W*i,0);g.lineTo(W*i,c.height);g.stroke();}}
+}
+setupDropzone("igpost",true,async files=>{imgs=[];for(const f of files)imgs.push(await loadImageFromFile(f));draw();});
+["igp-mode","igp-ratio","igp-bg","igp-col","igp-blend"].forEach(id=>{$(id).oninput=$(id).onchange=draw;});
+$("igp-go").onclick=async()=>{
+  if(!imgs.length)return alert("Please choose photo(s) first.");
+  const {mime,ext}=parseFmt($("igp-fmt").value),m=$("igp-mode").value;clearResults("igp-results");$("igp-msg").textContent="";
+  if(m==="seam"){
+    if(imgs.length<2)$("igp-msg").textContent="Tip: a carousel needs 2 or more photos. Making 1 slide.";
+    const full=strip(),[W,H]=size();
+    for(let i=0;i<imgs.length;i++){const s=cv(W,H);s.getContext("2d").drawImage(full,i*W,0,W,H,0,0,W,H);const b=await canvasToBlob(s,mime,.95);addResultCard("igp-results",b,`instagram-carousel-${i+1}-of-${imgs.length}.${ext}`,`Slide ${i+1} of ${imgs.length} • ${W}×${H} • ${formatBytes(b.size)}`);}
+  }else for(let i=0;i<imgs.length;i++){const s=single(imgs[i]),b=await canvasToBlob(s,mime,.95);addResultCard("igp-results",b,`instagram-post-${i+1}.${ext}`,`${s.width}×${s.height} • ${formatBytes(b.size)}`);}
+};
+sync();draw();
+/* ---- Merge Photo and Signature ---- */
+let P=null,S=null;const pc=$("phs-c");
+function pdraw(){
+  $("phs-sv").textContent=$("phs-s").value;$("phs-gv").textContent=$("phs-g").value;const g=pc.getContext("2d");
+  if(!P||!S){pc.width=360;pc.height=200;g.fillStyle="#eee";g.fillRect(0,0,360,200);g.fillStyle="#777";g.font="16px sans-serif";g.textAlign="center";g.fillText("Select a photo and a signature",180,100);return;}
+  const pw=Math.max(100,+$("phs-w").value||600),ph=Math.round(P.naturalHeight*pw/P.naturalWidth),sw=Math.round(pw*$("phs-s").value/100),sh=Math.round(S.naturalHeight*sw/S.naturalWidth),gap=+$("phs-g").value;
+  pc.width=pw;pc.height=ph+gap+sh;g.fillStyle=$("phs-bg").value;g.fillRect(0,0,pc.width,pc.height);
+  g.drawImage(P,0,0,pw,ph);g.drawImage(S,Math.round((pw-sw)/2),ph+gap,sw,sh);
+}
+[["p","phs-fp","phs-np"],["s","phs-fs","phs-ns"]].forEach(([k,fid,nid])=>{
+  $(k==="p"?"phs-bp":"phs-bs").onclick=()=>$(fid).click();
+  $(fid).onchange=async()=>{const f=$(fid).files[0];if(!f)return;const im=await loadImageFromFile(f);if(k==="p")P=im;else S=im;$(nid).textContent=f.name;pdraw();};
+});
+["phs-w","phs-s","phs-g","phs-bg"].forEach(id=>$(id).oninput=pdraw);
+$("phs-go").onclick=async()=>{if(!P||!S)return alert("Please select both a photo and a signature.");const {mime,ext}=parseFmt($("phs-fmt").value);saveBlob(await canvasToBlob(pc,mime,.95),"photo-signature."+ext);};
+pdraw();
+})();
+</script>
+<style>
+.rmx-stage{overflow:auto;max-height:70vh;text-align:center;border:1px solid #DCC1BA;border-radius:10px;background:#fff;margin:14px 0}
+.rmx-stage canvas{display:block;max-width:100%;margin:0 auto;touch-action:none}
+.rmx-card,.wmx-card{background:#fff;border:1px solid #DCC1BA;border-radius:14px;padding:18px;margin:14px 0}
+.rmx-h{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.8rem;font-weight:800;letter-spacing:.08em;color:var(--primary-dark)}
+.rmx-pill{background:#FFF1ED;color:var(--primary);border-radius:20px;padding:4px 12px;font-weight:700;letter-spacing:0}
+.rmx-t{font-size:.9rem;color:var(--muted);margin:8px 0 12px}
+.rmx-hr{border:0;border-top:1px solid #EAD6D0;margin:16px 0}
+.rmx-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.rmx-opts{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.wmx-sl{display:flex;align-items:center;gap:12px;margin:10px 0}.wmx-sl input{flex:1}
+.rmx-sw{position:relative;width:52px;height:30px;display:inline-block}.rmx-sw input{opacity:0;width:0;height:0}
+.rmx-sw i{position:absolute;inset:0;background:#cfc3c0;border-radius:30px;transition:.2s}.rmx-sw i:before{content:"";position:absolute;width:22px;height:22px;left:4px;top:4px;background:#fff;border-radius:50%;transition:.2s}
+.rmx-sw input:checked+i{background:var(--primary)}.rmx-sw input:checked+i:before{transform:translateX(22px)}
+.wmx-tabs{display:flex;gap:8px;align-items:flex-end;margin-top:14px}
+.wmx-tabs button{border:0;background:#f1e7e4;padding:12px 22px;border-radius:12px 12px 0 0;font:inherit;font-weight:700;cursor:pointer;color:var(--muted);display:flex;gap:6px;align-items:center}
+.wmx-tabs button.on{background:#fff;color:var(--primary);border:1px solid #DCC1BA;border-bottom:0}
+.wmx-tabs #wmx-x{margin-left:auto;background:#e5534b;color:#fff;border-radius:50%;width:38px;height:38px;padding:0;justify-content:center;margin-bottom:6px}
+.wmx-tabs+.wmx-card{margin-top:0;border-top-left-radius:0}
+.wmx-logos{display:flex;gap:12px;flex-wrap:wrap}
+.wmx-add,.wmx-lg{width:130px;height:110px;border-radius:10px;border:2px dashed #DCC1BA;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;position:relative;font:inherit;color:var(--muted);padding:0}
+.wmx-plus{font-size:40px;line-height:1;color:var(--primary)}.wmx-lb{min-width:70px;font-weight:700;font-size:.88rem;color:var(--primary-dark)}
+.wmx-lg{border:2px solid #DCC1BA;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px}.wmx-lg.on{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+.wmx-lg img{max-width:90%;max-height:90%}.wmx-lg u{position:absolute;top:-8px;right:-8px;background:#111;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;text-decoration:none;font-size:14px}
+#rm-stage.zoomed canvas{max-width:none;margin:0;cursor:grab}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+/* ===== Merge Photo and Signature: heading like the reference ===== */
+titles.phsig=["Merge Photo and Signature","Create professional merged images for forms and documents instantly."];
+/* ===== Remove Watermark: zoom & pan, preview original, new image ===== */
+{
+const st=$("rm-stage"),rc=$("rmCanvas");let pan=null;
+const setZoom=z=>{
+  const fx=(st.scrollLeft+st.clientWidth/2)/Math.max(1,st.scrollWidth),fy=(st.scrollTop+st.clientHeight/2)/Math.max(1,st.scrollHeight);
+  $("rm-zv").textContent=z.toFixed(1);rc.style.width=z>1.001?(st.clientWidth*z)+"px":"";st.classList.toggle("zoomed",z>1.001);
+  st.scrollLeft=fx*st.scrollWidth-st.clientWidth/2;st.scrollTop=fy*st.scrollHeight-st.clientHeight/2;
+};
+$("rm-zoomon").onchange=()=>{const on=$("rm-zoomon").checked;$("rm-zoomrow").hidden=!on;setZoom(on?$("rm-zoom").value/10:1);};
+$("rm-zoom").oninput=()=>setZoom($("rm-zoom").value/10);
+$("rm-zreset").onclick=()=>{$("rm-zoom").value=10;setZoom(1);st.scrollLeft=0;st.scrollTop=0;};
+st.addEventListener("pointerdown",e=>{
+  if($("rm-prev").checked||$("rm-zoomon").checked){e.stopPropagation();e.preventDefault();
+    if($("rm-zoomon").checked){pan={x:e.clientX,y:e.clientY,l:st.scrollLeft,t:st.scrollTop};st.setPointerCapture(e.pointerId);}}
+},true);
+st.addEventListener("pointermove",e=>{if(!pan)return;st.scrollLeft=pan.l-(e.clientX-pan.x);st.scrollTop=pan.t-(e.clientY-pan.y);});
+const endPan=()=>{pan=null;};st.addEventListener("pointerup",endPan);st.addEventListener("pointercancel",endPan);
+$("rm-prev").onchange=()=>{const rm=window.__rm;if(!rm||!rm.orig)return;if($("rm-prev").checked){const x=rc.getContext("2d");x.clearRect(0,0,rc.width,rc.height);x.drawImage(rm.orig,0,0);}else window.rmView();};
+$("rm-new").onclick=()=>$("in-rmwm").click();
+}
+/* ===== Add Watermark (image/text, opacity, contrast, grid, drag/scale/rotate) ===== */
+{
+const c=$("wmx-c"),g=c.getContext("2d");
+let base=null,logos=[],sel=-1,mode="image",m={cx:0,cy:0,w:100,rot:0},txtC=null,drag=null,adj={s:null,ct:-1,c:null};
+const dim=s=>[s.naturalWidth||s.width,s.naturalHeight||s.height];
+function buildText(){
+  const t=$("wmx-text").value.trim();if(!t){txtC=null;return;}
+  const fam=$("wmx-font").value,tmp=document.createElement("canvas").getContext("2d");tmp.font="700 200px "+fam;
+  const w=Math.ceil(tmp.measureText(t).width)+60,k=document.createElement("canvas");k.width=w;k.height=300;
+  const x=k.getContext("2d");x.font="700 200px "+fam;x.textAlign="center";x.textBaseline="middle";x.fillStyle=$("wmx-color").value;x.fillText(t,w/2,155);txtC=k;
+}
+const src=()=>mode==="image"?(sel>=0&&logos[sel]?logos[sel].img:null):txtC;
+function adjusted(s){
+  const ct=+$("wmx-ct").value;if(Math.abs(ct-50)<2)return s;
+  if(adj.s===s&&adj.ct===ct)return adj.c;
+  const [iw,ih]=dim(s),k=Math.min(1,700/Math.max(iw,ih)),o=document.createElement("canvas");o.width=Math.max(1,Math.round(iw*k));o.height=Math.max(1,Math.round(ih*k));
+  const x=o.getContext("2d");x.drawImage(s,0,0,o.width,o.height);const d=x.getImageData(0,0,o.width,o.height),f=ct/50;
+  for(let i=0;i<d.data.length;i+=4)for(let j=0;j<3;j++){const v=(d.data[i+j]-128)*f+128;d.data[i+j]=v<0?0:v>255?255:v;}
+  x.putImageData(d,0,0);adj={s,ct,c:o};return o;
+}
+function render(ctx,W,H,handles){
+  ctx.clearRect(0,0,W,H);ctx.drawImage(base,0,0,W,H);const s=src();if(!s)return;
+  const a=adjusted(s),[iw,ih]=dim(s),w=m.w,h=w*ih/iw;
+  ctx.save();ctx.globalAlpha=$("wmx-op").value/100;ctx.translate(m.cx,m.cy);ctx.rotate(m.rot);
+  if($("wmx-grid").checked){const sx=w*1.6,sy=h*2,n=Math.min(70,Math.ceil(Math.hypot(W,H)/Math.min(sx,sy))+1);
+    for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++)ctx.drawImage(a,i*sx+(j%2?sx/2:0)-w/2,j*sy-h/2,w,h);}
+  else ctx.drawImage(a,-w/2,-h/2,w,h);
+  ctx.restore();
+  if(!handles)return;
+  const k=c.width/(c.clientWidth||c.width),hs=11*k,stem=55*k;
+  ctx.save();ctx.translate(m.cx,m.cy);ctx.rotate(m.rot);ctx.strokeStyle="#f5b800";ctx.fillStyle="rgba(245,184,0,.18)";ctx.lineWidth=3*k;
+  ctx.strokeRect(-w/2,-h/2,w,h);ctx.beginPath();ctx.moveTo(0,-h/2);ctx.lineTo(0,-h/2-stem);ctx.stroke();
+  [[-1,-1],[1,-1],[-1,1],[1,1],[0,-1-2*stem/h]].forEach(p=>{const X=p[0]*w/2,Y=p[1]*h/2;ctx.fillRect(X-hs,Y-hs,2*hs,2*hs);ctx.strokeRect(X-hs,Y-hs,2*hs,2*hs);});
+  ctx.restore();
+}
+function draw(){
+  if(!base){c.width=600;c.height=320;g.fillStyle="#eee";g.fillRect(0,0,600,320);g.fillStyle="#777";g.font="20px sans-serif";g.textAlign="center";g.fillText("Choose a photo to start",300,160);return;}
+  render(g,c.width,c.height,true);
+}
+function place(){m.cx=c.width/2;m.cy=c.height/2;m.rot=0;m.w=c.width*(mode==="text"?.5:.3);}
+setupDropzone("wmx",true,async f=>{base=await loadImageFromFile(f[0]);const k=Math.min(1,3000/Math.max(base.naturalWidth,base.naturalHeight));c.width=Math.round(base.naturalWidth*k);c.height=Math.round(base.naturalHeight*k);$("wmx-work").hidden=false;place();draw();});
+function logosUI(){
+  const box=$("wmx-logos");box.querySelectorAll(".wmx-lg").forEach(e=>e.remove());
+  logos.forEach((l,i)=>{const b=document.createElement("button");b.type="button";b.className="wmx-lg"+(i===sel?" on":"");b.innerHTML='<img alt="" src="'+l.url+'"><u>×</u>';
+    b.onclick=e=>{if(e.target.tagName==="U"){logos.splice(i,1);sel=sel===i?-1:(sel>i?sel-1:sel);}else{sel=i;}logosUI();draw();};box.insertBefore(b,$("wmx-addb"));});
+}
+$("wmx-addb").onclick=()=>$("wmx-lf").click();
+$("wmx-lf").onchange=async()=>{
+  for(const f of $("wmx-lf").files){const img=await loadImageFromFile(f),t=document.createElement("canvas"),k=Math.min(1,160/Math.max(img.naturalWidth,img.naturalHeight));
+    t.width=Math.round(img.naturalWidth*k);t.height=Math.round(img.naturalHeight*k);t.getContext("2d").drawImage(img,0,0,t.width,t.height);logos.push({img,url:t.toDataURL()});sel=logos.length-1;}
+  $("wmx-lf").value="";setMode("image");logosUI();if(base){m.w=c.width*.3;}draw();
+};
+function setMode(x){mode=x;$("wmx-ti").classList.toggle("on",x==="image");$("wmx-tt").classList.toggle("on",x==="text");$("wmx-pi").hidden=x!=="image";$("wmx-pt").hidden=x!=="text";if(base&&x==="text"&&m.w<c.width*.2)m.w=c.width*.5;draw();}
+$("wmx-ti").onclick=()=>setMode("image");$("wmx-tt").onclick=()=>setMode("text");
+$("wmx-x").onclick=()=>{if(mode==="image"){sel=-1;logosUI();}else{$("wmx-text").value="";buildText();}draw();};
+["wmx-text","wmx-font","wmx-color"].forEach(id=>$(id).oninput=()=>{buildText();draw();});
+["wmx-op","wmx-ct","wmx-grid"].forEach(id=>{$(id).oninput=$(id).onchange=draw;});
+const pos=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};};
+function hit(p){
+  const s=src();if(!s)return null;const [iw,ih]=dim(s),w=m.w,h=w*ih/iw,k=c.width/(c.clientWidth||c.width),hs=11*k*1.9,stem=55*k;
+  const dx=p.x-m.cx,dy=p.y-m.cy,co=Math.cos(m.rot),si=Math.sin(m.rot),lx=dx*co+dy*si,ly=-dx*si+dy*co,near=(a,b)=>Math.abs(lx-a)<hs&&Math.abs(ly-b)<hs;
+  if(near(0,-h/2-stem))return"rot";
+  if(near(-w/2,-h/2)||near(w/2,-h/2)||near(-w/2,h/2)||near(w/2,h/2))return"scale";
+  if(Math.abs(lx)<w/2&&Math.abs(ly)<h/2)return"move";return null;
+}
+c.addEventListener("pointerdown",e=>{if(!base)return;const p=pos(e),t=hit(p);if(!t)return;e.preventDefault();c.setPointerCapture(e.pointerId);
+  drag={t,p,m:{...m},d:Math.hypot(p.x-m.cx,p.y-m.cy)||1};});
+c.addEventListener("pointermove",e=>{if(!drag)return;const p=pos(e);
+  if(drag.t==="move"){m.cx=drag.m.cx+p.x-drag.p.x;m.cy=drag.m.cy+p.y-drag.p.y;}
+  else if(drag.t==="scale"){m.w=Math.max(20,Math.min(c.width*3,drag.m.w*Math.hypot(p.x-m.cx,p.y-m.cy)/drag.d));}
+  else m.rot=Math.atan2(p.y-m.cy,p.x-m.cx)+Math.PI/2;
+  draw();});
+const up=()=>{drag=null;};c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
+$("wmx-dl").onclick=async()=>{
+  if(!base)return alert("Please choose a photo first.");if(!src())return alert("Add a logo or some text first.");
+  const o=document.createElement("canvas");o.width=c.width;o.height=c.height;render(o.getContext("2d"),o.width,o.height,false);
+  const f=parseFmt($("wmx-fmt").value);saveBlob(await canvasToBlob(o,f.mime,.95),"watermarked-photo."+f.ext);
+};
+draw();
+}
+})();
+</script>
+<script>
+(()=>{
+/* Hide previews, options and buttons until a photo / PDF has been chosen */
+const css=document.createElement("style");css.textContent=".gate-hide{display:none!important}";document.head.appendChild(css);
+const skip=new Set(["panel-wm","panel-rmwm","panel-wm-legacy","panel-create","panel-social"]);
+const gateKids=(p,top)=>{const dzs=[...p.querySelectorAll(".dropzone")],out=[];
+  for(let n=top.nextElementSibling;n;n=n.nextElementSibling){
+    if(/^(STYLE|SCRIPT)$/.test(n.tagName)||n.id==="merge-slots"||n.matches(".dropzone,p.hint")||dzs.some(d=>n.contains(d)))continue;out.push(n);}
+  return out;};
+document.querySelectorAll(".panel").forEach(p=>{
+  if(skip.has(p.id))return;
+  if(p.id==="panel-phsig"){
+    const kids=[...p.querySelectorAll(":scope > .controls, :scope > .canvas-stage, :scope > .btn-row")];
+    const upd=()=>{const ok=!/^No /.test(document.getElementById("phs-np").textContent)&&!/^No /.test(document.getElementById("phs-ns").textContent);kids.forEach(k=>k.classList.toggle("gate-hide",!ok));};
+    ["phs-np","phs-ns"].forEach(id=>new MutationObserver(upd).observe(document.getElementById(id),{childList:true,characterData:true,subtree:true}));upd();return;
+  }
+  const dzs=[...p.querySelectorAll(".dropzone")];if(!dzs.length)return;
+  const bars=dzs.map(d=>d.querySelector(".dz-preview-bar")).filter(Boolean);if(!bars.length)return;
+  let top=dzs[0];while(top.parentElement!==p)top=top.parentElement;
+  const kids=gateKids(p,top);
+  const upd=()=>{let ok=bars.some(b=>b.classList.contains("has-files"));
+    if(p.id==="panel-pdf"&&document.getElementById("pdf-mode").value==="merge")ok=!!(window.mergeSlots&&window.mergeSlots[0]&&window.mergeSlots[1]);
+    kids.forEach(k=>k.classList.toggle("gate-hide",!ok));};
+  bars.forEach(b=>new MutationObserver(upd).observe(b,{attributes:true,attributeFilter:["class"]}));
+  p._gate=upd;upd();
+});
+const pdf=document.getElementById("panel-pdf");
+if(pdf&&window.pdfUiSync){const o=window.pdfUiSync;window.pdfUiSync=m=>{o(m);pdf._gate&&pdf._gate();};}
+["ms-f0","ms-f1"].forEach(id=>document.getElementById(id).addEventListener("change",()=>setTimeout(()=>pdf._gate&&pdf._gate(),0)));
 })();
 </script>
 </body>
